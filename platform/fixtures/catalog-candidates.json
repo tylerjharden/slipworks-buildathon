@@ -1,0 +1,146 @@
+{
+  "candidates": [
+    {
+      "slug": "stub",
+      "label": "Stub",
+      "monogram": "ST",
+      "players_min": 1,
+      "players_max": 8,
+      "boot_seconds": null,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "" }
+    },
+    {
+      "slug": "stub",
+      "label": "Stub",
+      "monogram": "ST",
+      "players_min": 1,
+      "players_max": 8,
+      "boot_seconds": 45,
+      "price_cents": 240,
+      "currency": "USD",
+      "image_ref": "stub:1.4",
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "open stub" }
+    },
+    {
+      "slug": "lane-a",
+      "label": "Coming later",
+      "monogram": "LA",
+      "players_min": 2,
+      "players_max": 4,
+      "boot_seconds": 30,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": "lane:1",
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "" }
+    },
+    {
+      "slug": "lane-b",
+      "label": "Coming later",
+      "monogram": "LB",
+      "players_min": 1,
+      "players_max": 1,
+      "boot_seconds": 30,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "" }
+    },
+    {
+      "slug": "lane-c",
+      "label": "Coming later",
+      "monogram": "LC",
+      "players_min": 1,
+      "players_max": 16,
+      "boot_seconds": 30,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "paused",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "" }
+    },
+    {
+      "slug": "lane-d",
+      "label": "Coming later",
+      "monogram": "LD",
+      "players_min": 1,
+      "players_max": 8,
+      "boot_seconds": 90,
+      "price_cents": 999,
+      "currency": "USD",
+      "image_ref": "lane:9",
+      "availability": "open",
+      "source": {
+        "kind": "public_record",
+        "url": "https://example.com/lane-d",
+        "license": "CC0-1.0",
+        "retrieved_at": "2026-12-14T00:00:00.000Z",
+        "notes": "public fixture"
+      }
+    },
+    {
+      "slug": "closed",
+      "label": "Coming later",
+      "monogram": "CL",
+      "players_min": 1,
+      "players_max": 2,
+      "boot_seconds": null,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "open",
+      "source": { "kind": "rejected", "notes": "not public" }
+    },
+    {
+      "slug": "bad-shape",
+      "label": "Coming later",
+      "monogram": "no",
+      "players_min": 1,
+      "players_max": 2,
+      "boot_seconds": null,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "" }
+    },
+    {
+      "slug": "stub",
+      "label": "Stub",
+      "monogram": "ST",
+      "players_min": 1,
+      "players_max": 8,
+      "boot_seconds": 45,
+      "price_cents": 240,
+      "currency": "USD",
+      "image_ref": "stub:1.4",
+      "availability": "open",
+      "source": { "kind": "first_party", "license": "slipworks-first-party", "notes": "duplicate" }
+    },
+    {
+      "slug": "local-note",
+      "label": "Coming later",
+      "monogram": "LN",
+      "players_min": 1,
+      "players_max": 2,
+      "boot_seconds": null,
+      "price_cents": null,
+      "currency": null,
+      "image_ref": null,
+      "availability": "open",
+      "source": {
+        "kind": "public_record",
+        "url": "https://example.com/local",
+        "license": "MIT",
+        "retrieved_at": "2026-12-14T00:00:00.000Z",
+        "notes": "copied from localhost"
+      }
+    }
+  ]
+}
