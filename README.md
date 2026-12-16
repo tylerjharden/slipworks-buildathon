@@ -16,6 +16,8 @@ Install Node.js 26.15.0 or newer, then run `pnpm install`.
 
 Copy `.env.example` to `.env`. The checks are `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
 
+The control plane starts with `node --env-file=.env platform/src/main.ts`. It listens on 127.0.0.1 port 8787. `GET /health` returns `{"ok":true}`.
+
 TypeScript is 6.0.3. typescript-eslint 8.76.0 accepts TypeScript below 6.1.0, so 7.0.2 does not install.
 
 ## Prior work
