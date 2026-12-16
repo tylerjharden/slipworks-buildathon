@@ -20,6 +20,8 @@ The control plane starts with `node --env-file=.env platform/src/main.ts`. It li
 
 The fleet starts with `node --env-file=.env fleet/src/main.ts`. It listens on 127.0.0.1 port 8788. Docker boots the stub image locally. Set `YARD_HOST_URL` and `YARD_HOST_TOKEN` together only when a real host should receive the boot.
 
+Marketplace starts with `node --env-file=.env marketplace/src/main.ts`. It listens on 127.0.0.1 port 8789.
+
 TypeScript is 6.0.3. typescript-eslint 8.76.0 accepts TypeScript below 6.1.0, so 7.0.2 does not install.
 
 ## Prior work

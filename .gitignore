@@ -166,5 +166,8 @@ platform/data/
 # Fleet state and world files
 fleet/data/
 
+# Marketplace state
+marketplace/data/
+
 # Partial writes
 *.tmp
