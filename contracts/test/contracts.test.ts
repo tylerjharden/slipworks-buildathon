@@ -4,6 +4,7 @@ import test from "node:test"
 import {
   allocationSchema,
   askIdSchema,
+  createAllocationRequestSchema,
   askSchema,
   buildOpenApi,
   canTransition,
@@ -68,6 +69,50 @@ test("full path fixture parses", () => {
     "server.boot.started",
     "server.joinable",
   ])
+})
+
+test("reserve stays the short body and boot carries the payment window", () => {
+  const holdId = "hd_4123456789abcdef0123456789abcdef"
+  const catalogId = "cat_8123456789abcdef0123456789abcdef"
+  const reserve = createAllocationRequestSchema.parse({
+    hold_id: holdId,
+    catalog_entry_id: catalogId,
+    pool: "A",
+    intent: "reserve",
+  })
+  assert.equal(reserve.intent, "reserve")
+  const boot = createAllocationRequestSchema.parse({
+    hold_id: holdId,
+    catalog_entry_id: catalogId,
+    pool: "A",
+    intent: "boot",
+    payment_id: "py_5123456789abcdef0123456789abcdef",
+    players: 6,
+    ends_at: "2026-12-17T01:00:00.000Z",
+  })
+  assert.equal(boot.intent, "boot")
+  if (boot.intent !== "boot") return
+  assert.equal(boot.players, 6)
+  assert.equal(boot.idle_stop_minutes, undefined)
+  assert.equal(
+    createAllocationRequestSchema.safeParse({
+      hold_id: holdId,
+      catalog_entry_id: catalogId,
+      pool: "A",
+      intent: "boot",
+    }).success,
+    false,
+  )
+  assert.equal(
+    createAllocationRequestSchema.safeParse({
+      hold_id: holdId,
+      catalog_entry_id: catalogId,
+      pool: "A",
+      intent: "reserve",
+      payment_id: "py_5123456789abcdef0123456789abcdef",
+    }).success,
+    false,
+  )
 })
 
 test("booking moves ask, quote, pay, boot, then join", () => {
