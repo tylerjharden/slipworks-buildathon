@@ -3284,38 +3284,91 @@
         ]
       },
       "CreateAllocationRequest": {
-        "type": "object",
-        "properties": {
-          "hold_id": {
-            "type": "string",
-            "pattern": "^hd_[0-9a-f]{32}$"
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "hold_id": {
+                "type": "string",
+                "pattern": "^hd_[0-9a-f]{32}$"
+              },
+              "catalog_entry_id": {
+                "type": "string",
+                "pattern": "^cat_[0-9a-f]{32}$"
+              },
+              "pool": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              "intent": {
+                "type": "string",
+                "const": "reserve"
+              }
+            },
+            "required": [
+              "hold_id",
+              "catalog_entry_id",
+              "pool",
+              "intent"
+            ],
+            "additionalProperties": false
           },
-          "catalog_entry_id": {
-            "type": "string",
-            "pattern": "^cat_[0-9a-f]{32}$"
-          },
-          "pool": {
-            "type": "string",
-            "enum": [
-              "A",
-              "B"
-            ]
-          },
-          "intent": {
-            "type": "string",
-            "enum": [
-              "reserve",
-              "boot"
-            ]
+          {
+            "type": "object",
+            "properties": {
+              "hold_id": {
+                "type": "string",
+                "pattern": "^hd_[0-9a-f]{32}$"
+              },
+              "catalog_entry_id": {
+                "type": "string",
+                "pattern": "^cat_[0-9a-f]{32}$"
+              },
+              "pool": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B"
+                ]
+              },
+              "intent": {
+                "type": "string",
+                "const": "boot"
+              },
+              "payment_id": {
+                "type": "string",
+                "pattern": "^py_[0-9a-f]{32}$"
+              },
+              "players": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "ends_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+              },
+              "idle_stop_minutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "hold_id",
+              "catalog_entry_id",
+              "pool",
+              "intent",
+              "payment_id",
+              "players",
+              "ends_at"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "hold_id",
-          "catalog_entry_id",
-          "pool",
-          "intent"
-        ],
-        "additionalProperties": false
+        ]
       },
       "Allocation": {
         "oneOf": [
