@@ -1,2 +1,27 @@
-# slipworks-buildathon
-Slipworks: ask for a game server, get a quote, pay, and join in minutes.
+# Slipworks
+
+Slipworks rents a game server. A player asks for one, gets a quote, pays, and gets a join address when the server is up.
+
+This is the Fireworks Buildathon repository. Five directories split the work.
+
+- `contracts` has the shared API and event schemas.
+- `platform` is the control plane. It publishes the catalog, stores tenants, and writes the audit log.
+- `fleet` boots servers and opens the join address.
+- `marketplace` quotes, holds, and takes payment in Stripe test mode. Only the Stub is sellable.
+- `faces` is the Yard and Stage screens.
+
+## Run
+
+Install Node.js 26.15.0 or newer, then run `pnpm install`.
+
+Copy `.env.example` to `.env`. The checks are `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
+
+TypeScript is 6.0.3. typescript-eslint 8.76.0 accepts TypeScript below 6.1.0, so 7.0.2 does not install.
+
+## Prior work
+
+This repository was built fresh from 2026-12-14. It contains no private Slipworks code. It contains no data taken under a third party's terms of service.
+
+## Planes
+
+Read `contracts/README.md` before adding a route. The schemas there are the contract the other directories build against.
