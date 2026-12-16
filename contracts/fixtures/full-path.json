@@ -1,0 +1,207 @@
+{
+  "ask": {
+    "id": "ask_2123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "text": "6 friends, tonight",
+    "input_mode": "text",
+    "submitted_at": "2026-12-16T20:00:00.000Z"
+  },
+  "quote": {
+    "id": "qt_3123456789abcdef0123456789abcdef",
+    "ask_id": "ask_2123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "catalog_entry_id": "cat_8123456789abcdef0123456789abcdef",
+    "slug": "stub",
+    "players": 6,
+    "start_at": "2026-12-16T21:00:00.000Z",
+    "end_at": "2026-12-17T01:00:00.000Z",
+    "price_cents": 240,
+    "currency": "USD",
+    "valid_until": "2026-12-16T20:15:02.000Z",
+    "created_at": "2026-12-16T20:00:02.000Z"
+  },
+  "hold": {
+    "id": "hd_4123456789abcdef0123456789abcdef",
+    "quote_id": "qt_3123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "placed_at": "2026-12-16T20:00:10.000Z",
+    "expires_at": "2026-12-16T20:10:10.000Z",
+    "status": "active"
+  },
+  "payment": {
+    "id": "py_5123456789abcdef0123456789abcdef",
+    "hold_id": "hd_4123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "provider": "stripe_test",
+    "provider_ref": "pi_example",
+    "amount_cents": 240,
+    "currency": "USD",
+    "status": "captured",
+    "idempotency_key": "pay-7KQ2"
+  },
+  "allocation": {
+    "id": "al_9123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "catalog_entry_id": "cat_8123456789abcdef0123456789abcdef",
+    "hold_id": "hd_4123456789abcdef0123456789abcdef",
+    "pool": "A",
+    "intent": "reserve",
+    "state": "reserved",
+    "server_id": null
+  },
+  "server_booting": {
+    "phase": "booting",
+    "id": "sv_7123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "hold_id": "hd_4123456789abcdef0123456789abcdef",
+    "payment_id": "py_5123456789abcdef0123456789abcdef",
+    "catalog_entry_id": "cat_8123456789abcdef0123456789abcdef",
+    "pool": "A",
+    "berth": "01",
+    "players_online": 0,
+    "players_max": 6,
+    "idle_stop_minutes": 30,
+    "ends_at": "2026-12-17T01:00:00.000Z",
+    "join_address": null,
+    "password": null,
+    "invite_path": null,
+    "failure": null,
+    "steps": [
+      { "name": "reserve_berth", "state": "done", "duration_ms": 700 },
+      { "name": "pull_image", "state": "done", "duration_ms": 16500 },
+      { "name": "write_world", "state": "done", "duration_ms": 600 },
+      { "name": "start_process", "state": "active", "duration_ms": null },
+      { "name": "health_check", "state": "waiting", "duration_ms": null },
+      { "name": "open_join", "state": "waiting", "duration_ms": null }
+    ]
+  },
+  "server_joinable": {
+    "phase": "joinable",
+    "id": "sv_7123456789abcdef0123456789abcdef",
+    "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+    "hold_id": "hd_4123456789abcdef0123456789abcdef",
+    "payment_id": "py_5123456789abcdef0123456789abcdef",
+    "catalog_entry_id": "cat_8123456789abcdef0123456789abcdef",
+    "pool": "A",
+    "berth": "01",
+    "players_online": 0,
+    "players_max": 6,
+    "idle_stop_minutes": 30,
+    "ends_at": "2026-12-17T01:00:00.000Z",
+    "join_address": "join.example:30000",
+    "password": "example-password",
+    "invite_path": "/j/7KQ2",
+    "failure": null,
+    "steps": [
+      { "name": "reserve_berth", "state": "done", "duration_ms": 700 },
+      { "name": "pull_image", "state": "done", "duration_ms": 16500 },
+      { "name": "write_world", "state": "done", "duration_ms": 600 },
+      { "name": "start_process", "state": "done", "duration_ms": 18700 },
+      { "name": "health_check", "state": "done", "duration_ms": 6800 },
+      { "name": "open_join", "state": "done", "duration_ms": 1300 }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_a123456789abcdef0123456789abcdef",
+      "type": "ask.received",
+      "occurred_at": "2026-12-16T20:00:00.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "ask_2123456789abcdef0123456789abcdef",
+      "producer": "marketplace",
+      "data": {
+        "ask": {
+          "id": "ask_2123456789abcdef0123456789abcdef",
+          "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+          "text": "6 friends, tonight",
+          "input_mode": "text",
+          "submitted_at": "2026-12-16T20:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "ev_b123456789abcdef0123456789abcdef",
+      "type": "quote.created",
+      "occurred_at": "2026-12-16T20:00:02.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "bk_6123456789abcdef0123456789abcdef",
+      "producer": "marketplace",
+      "data": {
+        "quote": {
+          "id": "qt_3123456789abcdef0123456789abcdef",
+          "ask_id": "ask_2123456789abcdef0123456789abcdef",
+          "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+          "catalog_entry_id": "cat_8123456789abcdef0123456789abcdef",
+          "slug": "stub",
+          "players": 6,
+          "start_at": "2026-12-16T21:00:00.000Z",
+          "end_at": "2026-12-17T01:00:00.000Z",
+          "price_cents": 240,
+          "currency": "USD",
+          "valid_until": "2026-12-16T20:15:02.000Z",
+          "created_at": "2026-12-16T20:00:02.000Z"
+        }
+      }
+    },
+    {
+      "id": "ev_c123456789abcdef0123456789abcdef",
+      "type": "hold.placed",
+      "occurred_at": "2026-12-16T20:00:10.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "bk_6123456789abcdef0123456789abcdef",
+      "producer": "marketplace",
+      "data": {
+        "hold": {
+          "id": "hd_4123456789abcdef0123456789abcdef",
+          "quote_id": "qt_3123456789abcdef0123456789abcdef",
+          "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+          "placed_at": "2026-12-16T20:00:10.000Z",
+          "expires_at": "2026-12-16T20:10:10.000Z",
+          "status": "active"
+        }
+      }
+    },
+    {
+      "id": "ev_d123456789abcdef0123456789abcdef",
+      "type": "payment.confirmed",
+      "occurred_at": "2026-12-16T20:01:00.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "bk_6123456789abcdef0123456789abcdef",
+      "producer": "marketplace",
+      "data": {
+        "payment": {
+          "id": "py_5123456789abcdef0123456789abcdef",
+          "hold_id": "hd_4123456789abcdef0123456789abcdef",
+          "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+          "provider": "stripe_test",
+          "provider_ref": "pi_example",
+          "amount_cents": 240,
+          "currency": "USD",
+          "status": "captured",
+          "idempotency_key": "pay-7KQ2"
+        }
+      }
+    },
+    {
+      "id": "ev_e123456789abcdef0123456789abcdef",
+      "type": "server.boot.started",
+      "occurred_at": "2026-12-16T20:01:01.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "sv_7123456789abcdef0123456789abcdef",
+      "producer": "fleet",
+      "data": { "server_id": "sv_7123456789abcdef0123456789abcdef" }
+    },
+    {
+      "id": "ev_f123456789abcdef0123456789abcdef",
+      "type": "server.joinable",
+      "occurred_at": "2026-12-16T20:01:47.000Z",
+      "tenant_id": "tn_0123456789abcdef0123456789abcdef",
+      "correlation_id": "sv_7123456789abcdef0123456789abcdef",
+      "producer": "fleet",
+      "data": {
+        "server_id": "sv_7123456789abcdef0123456789abcdef",
+        "join_address": "join.example:30000"
+      }
+    }
+  ]
+}
