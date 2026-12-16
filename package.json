@@ -8,8 +8,8 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc -p contracts && tsc -p platform",
-    "test": "node --test contracts/test/*.test.ts platform/test/*.test.ts",
+    "typecheck": "tsc -p contracts && tsc -p platform && tsc -p marketplace",
+    "test": "node --test contracts/test/*.test.ts platform/test/*.test.ts marketplace/test/*.test.ts",
     "openapi": "node contracts/scripts/write-openapi.ts"
   },
   "devDependencies": {

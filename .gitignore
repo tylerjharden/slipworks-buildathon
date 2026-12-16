@@ -163,5 +163,8 @@ vite.config.ts.timestamp-*
 # Control plane state
 platform/data/
 
+# Marketplace state
+marketplace/data/
+
 # Partial writes
 *.tmp

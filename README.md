@@ -18,6 +18,8 @@ Copy `.env.example` to `.env`. The checks are `pnpm lint`, `pnpm typecheck`, and
 
 The control plane starts with `node --env-file=.env platform/src/main.ts`. It listens on 127.0.0.1 port 8787. `GET /health` returns `{"ok":true}`.
 
+Marketplace starts with `node --env-file=.env marketplace/src/main.ts`. It listens on 127.0.0.1 port 8789.
+
 TypeScript is 6.0.3. typescript-eslint 8.76.0 accepts TypeScript below 6.1.0, so 7.0.2 does not install.
 
 ## Prior work
