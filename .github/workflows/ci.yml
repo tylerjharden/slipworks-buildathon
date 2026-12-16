@@ -32,3 +32,37 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_COMMENTS: "false"
+
+  automerge:
+    needs: [check, gitleaks]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Squash-merge once check and gitleaks pass
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # The async endpoint is the only one that merges stacked PRs, and it
+          # handles plain PRs too. Drafts and forks never reach this job.
+          set -euo pipefail
+          resp=$(gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge-async" \
+            -f merge_method=squash -f commit_title="$TITLE (#$PR)" -f commit_message="" 2>&1) || {
+            printf '%s\n' "$resp"; exit 1; }
+          printf '%s\n' "$resp"
+          uuid=$(printf '%s' "$resp" | jq -r '.details.uuid // empty')
+          [ -z "$uuid" ] && exit 0
+          for i in $(seq 1 30); do
+            r=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/merge-async/$uuid")
+            s=$(printf '%s' "$r" | jq -r '.status')
+            case "$s" in
+              merged|enqueued) printf '%s\n' "$r"; exit 0 ;;
+              failed) printf '%s\n' "$r"; exit 1 ;;
+            esac
+            sleep 5
+          done
+          echo "merge still pending after 150s"; exit 1
