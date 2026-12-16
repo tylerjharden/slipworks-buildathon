@@ -5,7 +5,6 @@ import {
   bootStepsSchema,
   createAllocationRequestSchema,
   mintAllocationId,
-  mintPaymentId,
   mintServerId,
   serverSchema,
   type TenantId,
@@ -14,10 +13,12 @@ import {
 export type FleetMode = "joinable" | "failed" | "boot-error" | "reserve-error"
 
 type StoredServer = {
-  paymentId: ReturnType<typeof mintPaymentId>
+  paymentId: string
   holdId: string
   catalogEntryId: string
   serverId: ReturnType<typeof mintServerId>
+  endsAt: string
+  playersMax: number
   polls: number
 }
 
@@ -81,9 +82,9 @@ export async function startFleet(options: {
       pool: "A" as const,
       berth: "01",
       players_online: 0,
-      players_max: 6,
+      players_max: stored.playersMax,
       idle_stop_minutes: 30,
-      ends_at: "2026-12-17T01:00:00.000Z",
+      ends_at: stored.endsAt,
       steps: steps(phase),
     }
     if (phase === "joinable") {
@@ -171,10 +172,12 @@ export async function startFleet(options: {
           return
         }
         const stored: StoredServer = {
-          paymentId: mintPaymentId(),
+          paymentId: parsed.data.payment_id,
           holdId: parsed.data.hold_id,
           catalogEntryId: parsed.data.catalog_entry_id,
           serverId: mintServerId(),
+          endsAt: parsed.data.ends_at,
+          playersMax: parsed.data.players,
           polls: 0,
         }
         servers.set(stored.serverId, stored)

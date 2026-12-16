@@ -10,6 +10,7 @@ import {
   mintBookingId,
   mintPaymentId,
   mintQuoteId,
+  paymentIdSchema,
   paymentSchema,
   quoteSchema,
   serverIdSchema,
@@ -60,6 +61,7 @@ export const orderSchema = z
     quote: quoteSchema,
     hold: holdSchema.nullable(),
     payment: paymentSchema.nullable(),
+    payment_id: paymentIdSchema.nullable(),
     server_id: serverIdSchema.nullable(),
     allocation_id: allocationIdSchema.nullable(),
     phase: z.enum(["quoted", "held", "captured", "booting", "joinable", "boot_failed", "released", "expired"]),
@@ -177,6 +179,7 @@ export function openQuote(ask: Ask, quote: Quote): Order {
     quote,
     hold: null,
     payment: null,
+    payment_id: null,
     server_id: null,
     allocation_id: null,
     phase: "quoted",
@@ -211,6 +214,7 @@ export function noteAuthorization(order: Order, stripeId: string, payKey: string
     stripe_id: stripeIdSchema.parse(stripeId),
     stripe_status: "requires_capture",
     pay_key: idempotencyKeySchema.parse(payKey),
+    payment_id: order.payment_id ?? mintPaymentId(),
   })
 }
 
@@ -220,9 +224,9 @@ export function noteServer(order: Order, serverId: ServerId): Order {
 }
 
 export function capturedPayment(order: Order, payKey: string): Payment {
-  if (!order.hold || !order.stripe_id) throw new TransitionError(order.phase, "captured")
+  if (!order.hold || !order.stripe_id || !order.payment_id) throw new TransitionError(order.phase, "captured")
   return paymentSchema.parse({
-    id: mintPaymentId(),
+    id: order.payment_id,
     hold_id: order.hold.id,
     tenant_id: order.tenant_id,
     provider: "stripe_test",

@@ -1,0 +1,10 @@
+{
+  "endpoint": "https://api.fireworks.ai/inference/v1/chat/completions",
+  "request_model": "auto",
+  "http_status": 200,
+  "response_model": "deepseek-v4p1-flash-1214-ultrafast",
+  "text": "ready",
+  "latency_ms": 1253,
+  "prompt_stored": false,
+  "recorded_at": "2026-12-16T15:31:11.169Z"
+}

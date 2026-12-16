@@ -447,7 +447,7 @@ export async function createPayment(
     deps.persist()
   }
 
-  if (!current.hold) throw new CheckoutError(409, "conflict", "booking is not held")
+  if (!current.hold || !current.payment_id) throw new CheckoutError(409, "conflict", "booking is not held")
   if (!current.server_id) {
     let boot
     try {
@@ -456,6 +456,9 @@ export async function createPayment(
         holdId: current.hold.id,
         catalogEntryId: current.quote.catalog_entry_id,
         idempotencyKey: scopedKey("boot", idempotencyKey),
+        paymentId: current.payment_id,
+        players: current.quote.players,
+        endsAt: current.quote.end_at,
       })
     } catch (error) {
       if (error instanceof PortError) return failBoot(state, deps, caller, current, scope, requestHash, trail)
@@ -543,7 +546,7 @@ export function applyWebhook(
       if (order.phase === "joinable" || order.phase === "booting" || order.phase === "captured") {
         return ignoreWebhook(state, requestId, notice, order.tenant_id, order.id, "ignored a settled booking", at, trail)
       }
-      if (order.phase !== "held" || !order.server_id || !order.pay_key || !order.hold || !order.stripe_id) {
+      if (order.phase !== "held" || !order.server_id || !order.pay_key || !order.hold || !order.stripe_id || !order.payment_id) {
         return ignoreWebhook(state, requestId, notice, order.tenant_id, order.id, "ignored a payment that is not ready", at, trail)
       }
       const payment = capturedPayment(order, order.pay_key)

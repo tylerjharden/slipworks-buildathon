@@ -33,8 +33,8 @@ Set `STRIPE_SECRET_KEY` to a Stripe test-mode secret. A live key is refused at s
 Marketplace calls fleet with the player bearer token.
 
 - Hold: `POST /v1/allocations` with `intent: "reserve"`, `pool: "A"`, and `Idempotency-Key` `reserve_` plus the quote id.
-- Pay: `POST /v1/allocations` with `intent: "boot"`, then `GET /v1/servers/{server_id}` until `joinable` or `failed`. The wait is 30 seconds.
-- The allocation body has no `payment_id`. Marketplace does not compare `server.payment_id` to its own payment.
+- Pay: `POST /v1/allocations` with `intent: "boot"`, plus `payment_id`, `players`, and `ends_at`, then `GET /v1/servers/{server_id}` until `joinable` or `failed`. The wait is 30 seconds. `payment_id` is the id captured after the server is joinable.
+- Marketplace does not read the join password into the booking.
 - The join password is not stored and not written to the audit log.
 
 A boot failure during payment releases the allocation. A Stripe cancel webhook releases the booking record and does not call fleet, because the player token is not stored.

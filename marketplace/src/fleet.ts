@@ -63,12 +63,14 @@ export function httpFleet(baseUrl: string, fetchImpl: typeof fetch = fetch): Fle
 
   return {
     async reserve(input) {
-      const body = createAllocationRequestSchema.parse({
+      const parsed = createAllocationRequestSchema.safeParse({
         hold_id: input.holdId,
         catalog_entry_id: input.catalogEntryId,
         pool: "A",
         intent: "reserve",
       })
+      if (!parsed.success) throw new PortError("fleet")
+      const body = parsed.data
       let allocation
       try {
         allocation = allocationSchema.parse(await send("/v1/allocations", input.token, input.idempotencyKey, body))
@@ -80,12 +82,17 @@ export function httpFleet(baseUrl: string, fetchImpl: typeof fetch = fetch): Fle
       return { allocationId: allocation.id, holdId: allocation.hold_id }
     },
     async boot(input) {
-      const body = createAllocationRequestSchema.parse({
+      const parsed = createAllocationRequestSchema.safeParse({
         hold_id: input.holdId,
         catalog_entry_id: input.catalogEntryId,
         pool: "A",
         intent: "boot",
+        payment_id: input.paymentId,
+        players: input.players,
+        ends_at: input.endsAt,
       })
+      if (!parsed.success) throw new PortError("fleet")
+      const body = parsed.data
       let allocation
       try {
         allocation = allocationSchema.parse(await send("/v1/allocations", input.token, input.idempotencyKey, body))

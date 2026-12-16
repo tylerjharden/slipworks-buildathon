@@ -1,4 +1,4 @@
-import type { AllocationId, CatalogEntry, CatalogId, HoldId, MemberId, ServerId, TenantId } from "@slipworks/contracts"
+import type { AllocationId, CatalogEntry, CatalogId, HoldId, MemberId, PaymentId, ServerId, TenantId } from "@slipworks/contracts"
 import type { ServerSpec } from "./order.ts"
 
 export type Session = {
@@ -43,7 +43,15 @@ export type FleetPort = {
     catalogEntryId: CatalogId
     idempotencyKey: string
   }): Promise<{ allocationId: AllocationId; holdId: HoldId }>
-  boot(input: { token: string; holdId: HoldId; catalogEntryId: CatalogId; idempotencyKey: string }): Promise<BootResult>
+  boot(input: {
+    token: string
+    holdId: HoldId
+    catalogEntryId: CatalogId
+    idempotencyKey: string
+    paymentId: PaymentId
+    players: number
+    endsAt: string
+  }): Promise<BootResult>
   release(input: { token: string; allocationId: AllocationId; idempotencyKey: string }): Promise<void>
 }
 
