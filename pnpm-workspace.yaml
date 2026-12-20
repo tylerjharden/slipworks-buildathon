@@ -2,3 +2,4 @@ packages:
   - contracts
   - platform
   - fleet
+  - marketplace

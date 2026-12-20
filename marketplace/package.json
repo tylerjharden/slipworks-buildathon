@@ -1,0 +1,11 @@
+{
+  "name": "@slipworks/marketplace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@slipworks/contracts": "workspace:*",
+    "stripe": "23.3.0",
+    "zod": "4.6.7"
+  }
+}
