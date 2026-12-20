@@ -14,7 +14,7 @@ This is the Fireworks Buildathon repository. Five directories split the work.
 
 Install Node.js 26.15.0 or newer, then run `pnpm install`.
 
-`node scripts/yard.mjs` starts the control plane, the fleet, the marketplace, and the yard on http://127.0.0.1:3000. It wipes local data, publishes Stub, and boots a loopback process. No API key is required. The free trial does not charge a card. See `faces/README.md`.
+`node scripts/yard.mjs` starts the control plane, the fleet, the marketplace, and the yard on http://127.0.0.1:3000. Each launch gets its own new data directory under `.yard-runs` and reads only that directory, so `platform/data`, `fleet/data`, and `marketplace/data` are never deleted. It publishes Stub and boots a loopback process. No API key is required. The free trial charges nothing. See `faces/README.md`.
 
 Copy `.env.example` to `.env`. The checks are `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
 

@@ -173,5 +173,8 @@ fleet/data/
 # Marketplace state
 marketplace/data/
 
+# Yard launch directories
+.yard-runs/
+
 # Partial writes
 *.tmp
