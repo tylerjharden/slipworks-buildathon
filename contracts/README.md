@@ -48,7 +48,8 @@ A declined card stays on the hold. Return the error code `payment_declined`. Do 
 
 The `fleet` tag boots the server. Suggested local port is 8788.
 
-- `POST /v1/allocations` with `intent: "reserve"` or `intent: "boot"`.
+- `POST /v1/allocations` with `intent: "reserve"` sends `hold_id`, `catalog_entry_id`, and `pool`.
+- `POST /v1/allocations` with `intent: "boot"` sends those fields plus `payment_id`, `players`, and `ends_at`. `idle_stop_minutes` is optional and defaults to 30 in the fleet. A reserve body is unchanged.
 - `POST /v1/allocations/{allocation_id}/release`
 - `GET /v1/servers/{server_id}`
 - `POST /v1/servers/{server_id}/stop`
@@ -72,7 +73,7 @@ Boot step names, in order, are `reserve_berth`, `pull_image`, `write_world`, `st
 1. Faces creates a tenant, then sends the ask text to `POST /v1/runtime/complete` and to `POST /v1/asks`.
 2. Marketplace reads `GET /v1/catalog` and creates a quote. Only a `sellable` Stub can be quoted.
 3. Marketplace creates a hold and calls fleet `POST /v1/allocations` with `intent: "reserve"`.
-4. Marketplace captures payment, then calls fleet `POST /v1/allocations` with `intent: "boot"`.
+4. Marketplace captures payment, then calls fleet `POST /v1/allocations` with `intent: "boot"`, the captured `payment_id`, the quoted `players`, and the quoted `ends_at`.
 5. Faces reads `GET /v1/servers/{server_id}` until `phase` is `joinable`.
 
 Send `Idempotency-Key` on publish, tenant create, runtime complete, payment, and allocation.

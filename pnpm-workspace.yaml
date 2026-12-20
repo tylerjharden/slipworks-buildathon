@@ -1,6 +1,8 @@
 packages:
   - contracts
   - platform
+  - fleet
+  - marketplace
   - faces
 minimumReleaseAgeExclude:
   - '@ai-sdk/gateway@4.0.169'
@@ -19,6 +21,7 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-x64-msvc@16.5.2'
   - ai@7.1.7
   - next@16.5.2
+  - stripe@23.3.0
 permissions:
   ai:
     skills: false

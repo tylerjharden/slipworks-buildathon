@@ -195,11 +195,28 @@ export const allocationSchema = z.discriminatedUnion("state", [
 ])
 export type Allocation = z.infer<typeof allocationSchema>
 
-export const createAllocationRequestSchema = z
-  .object({
-    hold_id: holdIdSchema,
-    catalog_entry_id: catalogIdSchema,
-    pool: poolSchema,
-    intent: z.enum(["reserve", "boot"]),
-  })
-  .strict()
+const allocationTarget = {
+  hold_id: holdIdSchema,
+  catalog_entry_id: catalogIdSchema,
+  pool: poolSchema,
+}
+
+export const createAllocationRequestSchema = z.discriminatedUnion("intent", [
+  z
+    .object({
+      ...allocationTarget,
+      intent: z.literal("reserve"),
+    })
+    .strict(),
+  z
+    .object({
+      ...allocationTarget,
+      intent: z.literal("boot"),
+      payment_id: paymentIdSchema,
+      players: z.number().int().min(1).max(64),
+      ends_at: instantSchema,
+      idle_stop_minutes: z.number().int().min(1).max(180).optional(),
+    })
+    .strict(),
+])
+export type CreateAllocationRequest = z.infer<typeof createAllocationRequestSchema>

@@ -136,7 +136,7 @@ export {
   createAllocationRequestSchema,
   serverSchema,
 } from "./fleet.ts"
-export type { Allocation, BootStepName, BootSteps, Server } from "./fleet.ts"
+export type { Allocation, BootStepName, BootSteps, CreateAllocationRequest, Server } from "./fleet.ts"
 
 export { runtimePurposeSchema, runtimeRequestSchema, runtimeResponseSchema } from "./runtime.ts"
 export type { RuntimeRequest, RuntimeResponse } from "./runtime.ts"
