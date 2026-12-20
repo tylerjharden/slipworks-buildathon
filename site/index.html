@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0C1116">
+<title>Slipworks</title>
+<meta name="description" content="Slipworks rents a game server. One ask, one quote, a held berth, and a free trial that runs on your own machine.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230C1116'/%3E%3Cg fill='%23C4A574' transform='translate(32 13.5) scale(0.0566)'%3E%3Cpath d='M-172 0H-71L-306 671H-477Z'/%3E%3Cpath d='M-46 124H46L60 671H-60Z'/%3E%3Cpath d='M71 0H172L477 671H306Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --hull: #0C1116;
+    --plate: #1A232C;
+    --plate-raised: #222D37;
+    --hull-sunk: #141B22;
+    --seam: #2A3540;
+    --steel: #8B98A5;
+    --brass: #C4A574;
+    --paper: #E8E4DC;
+    --fail: #D9897A;
+    --live: #8FBF9A;
+    --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --radius: 6px;
+    --measure: 68rem;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--hull);
+    color: var(--paper);
+    font-family: var(--body);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: var(--brass); color: var(--hull); }
+
+  a { color: var(--brass); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { color: var(--paper); }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  /* Masthead */
+  .masthead {
+    border-bottom: 1px solid var(--seam);
+    background: var(--hull);
+  }
+  .masthead .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4.25rem;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--paper);
+    text-decoration: none;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+  .brand:hover { color: var(--paper); }
+  .brand svg { display: block; width: 2.1rem; height: 2.1rem; flex: none; }
+  .masthead nav { display: flex; gap: 1.25rem; font-size: 0.9rem; }
+  .masthead nav a { color: var(--steel); text-decoration: none; }
+  .masthead nav a:hover { color: var(--paper); }
+
+  /* Hero */
+  .hero { padding: 4rem 0 3rem; }
+  .eyebrow {
+    margin: 0 0 1rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(2.75rem, 6.5vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+  .lede {
+    margin: 1.25rem 0 0;
+    max-width: 38rem;
+    font-size: 1.125rem;
+    color: var(--steel);
+    text-wrap: pretty;
+  }
+  .lede strong { color: var(--paper); font-weight: 600; }
+
+  /* Sections */
+  section { padding: 2.75rem 0; border-top: 1px solid var(--seam); }
+  .section-head { margin-bottom: 1.5rem; }
+  .kicker {
+    margin: 0 0 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--steel);
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+    line-height: 1.08;
+    letter-spacing: 0.01em;
+  }
+  .section-note { margin: 0.6rem 0 0; max-width: 42rem; color: var(--steel); text-wrap: pretty; }
+  h3 {
+    margin: 0 0 0.75rem;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.35rem;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--plate);
+    border: 1px solid var(--seam);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+  .panel-raised {
+    background: var(--plate-raised);
+    border: 1px solid var(--seam);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+  }
+  .sunk {
+    background: var(--hull-sunk);
+    border: 1px solid var(--seam);
+    border-radius: var(--radius);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  /* Game night */
+  .ask {
+    margin: 0 0 1rem;
+    font-family: var(--display);
+    font-size: 1.75rem;
+    line-height: 1.15;
+    color: var(--paper);
+  }
+  .ask span { color: var(--brass); }
+  .ask-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--steel);
+  }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .steps li {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--brass);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-body { color: var(--paper); }
+  .step-body small { display: block; color: var(--steel); font-size: 0.9rem; margin-top: 0.15rem; }
+  .say {
+    margin: 1rem 0 0;
+    font-family: var(--display);
+    font-size: 1.5rem;
+    line-height: 1.15;
+    color: var(--paper);
+  }
+  .say span {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--steel);
+  }
+  .step-body code, .inline-code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    color: var(--paper);
+    background: var(--hull-sunk);
+    border: 1px solid var(--seam);
+    border-radius: 4px;
+    padding: 0.05em 0.35em;
+  }
+  .outcome {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--seam);
+  }
+  .outcome p { margin: 0 0 0.5rem; }
+  .outcome p:last-child { margin-bottom: 0; }
+
+  /* Price plate */
+  .price-plate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .price-plate .label {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--steel);
+  }
+  .price-value {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--brass);
+    font-variant-numeric: tabular-nums;
+  }
+  .price-value.is-null { color: var(--fail); font-size: 2rem; }
+  .price-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+  .price-facts li { display: grid; grid-template-columns: 1fr auto; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--seam); }
+  .price-facts li:last-child { border-bottom: 0; }
+  .price-facts .k { color: var(--steel); font-size: 0.92rem; }
+  .price-facts .v { font-family: var(--mono); font-size: 0.9rem; color: var(--paper); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Catalog */
+  .catalog { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .catalog li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.8rem 1rem;
+  }
+  .monogram {
+    display: inline-grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 5px;
+    background: var(--hull-sunk);
+    border: 1px solid var(--seam);
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+    color: var(--steel);
+  }
+  .catalog .name { font-weight: 600; color: var(--paper); }
+  .catalog .meta { display: block; font-size: 0.86rem; color: var(--steel); }
+  .catalog .stub .monogram { color: var(--hull); background: var(--brass); border-color: var(--brass); }
+  .catalog .stub .name { color: var(--paper); }
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.55rem;
+    border-radius: 4px;
+    border: 1px solid var(--seam);
+    color: var(--steel);
+    white-space: nowrap;
+  }
+  .tag.open { color: var(--live); border-color: color-mix(in srgb, var(--live) 45%, var(--seam)); }
+  .tag.later { color: var(--steel); }
+  .catalog-foot { margin: 0.9rem 0 0; font-size: 0.9rem; color: var(--steel); }
+
+  /* Proof */
+  .proof {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .proof p { margin: 0; }
+  .proof .hash {
+    display: inline-block;
+    margin-top: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--steel);
+    word-break: break-all;
+  }
+  .proof .hash strong { color: var(--paper); font-weight: 500; }
+  .proof-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+  .proof-steps li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; font-size: 0.94rem; }
+  .proof-steps .mark { font-family: var(--mono); color: var(--brass); }
+  .proof-steps .fail { color: var(--fail); }
+  .proof-note { margin: 0.85rem 0 0; font-size: 0.85rem; color: var(--steel); }
+
+  /* Download */
+  .download-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .dl-primary {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.95rem 1.25rem;
+    background: var(--brass);
+    color: var(--hull);
+    font-weight: 600;
+    font-size: 1.02rem;
+    text-decoration: none;
+    border-radius: var(--radius);
+    border: 1px solid var(--brass);
+  }
+  .dl-primary:hover { background: var(--paper); border-color: var(--paper); color: var(--hull); }
+  .dl-secondary {
+    display: block;
+    margin-top: 0.75rem;
+    text-align: center;
+    font-size: 0.95rem;
+  }
+  .sha {
+    margin: 1rem 0 0;
+    padding: 0.75rem 0.9rem;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    line-height: 1.5;
+    color: var(--steel);
+    word-break: break-all;
+  }
+  .sha .sha-label { display: block; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--steel); margin-bottom: 0.25rem; }
+  .sha .sha-value { color: var(--paper); }
+
+  /* Quick start */
+  pre {
+    margin: 0;
+    padding: 1.1rem 1.2rem;
+    overflow-x: auto;
+    background: var(--hull-sunk);
+    border: 1px solid var(--seam);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    line-height: 1.75;
+    color: var(--paper);
+    tab-size: 2;
+  }
+  pre code { font: inherit; }
+  .qs-notes { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+  .qs-notes li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0.6rem; color: var(--steel); font-size: 0.95rem; }
+  .qs-notes li::before { content: ""; display: block; width: 0.5rem; height: 0.5rem; margin-top: 0.5rem; border-radius: 50%; background: var(--brass); }
+  .qs-notes strong { color: var(--paper); font-weight: 600; }
+
+  /* Browser trial */
+  .trial { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.5rem; align-items: start; }
+  .trial-copy p { margin: 0 0 0.75rem; color: var(--steel); }
+  .trial-copy p:last-child { margin-bottom: 0; }
+  .trial-copy strong { color: var(--paper); font-weight: 600; }
+  .trial-console { display: grid; gap: 1rem; }
+  .field { display: grid; gap: 0.4rem; }
+  .field label { font-size: 0.9rem; font-weight: 600; color: var(--paper); }
+  .field input {
+    width: 7.5rem;
+    padding: 0.55rem 0.7rem;
+    background: var(--hull-sunk);
+    border: 1px solid var(--seam);
+    border-radius: 5px;
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .field input:hover { border-color: var(--steel); }
+  .quote-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+  }
+  .quote-row .q-label { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--steel); }
+  .quote-row .q-value { font-family: var(--display); font-weight: 600; font-size: 1.9rem; line-height: 1; color: var(--brass); font-variant-numeric: tabular-nums; }
+  .quote-row .q-value.is-null { color: var(--fail); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  button {
+    appearance: none;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 0.6rem 1.05rem;
+    border-radius: 5px;
+    border: 1px solid var(--seam);
+    background: var(--plate-raised);
+    color: var(--paper);
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  button:hover { border-color: var(--steel); background: #27333E; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--brass); border-color: var(--brass); color: var(--hull); }
+  button.primary:hover { background: var(--paper); border-color: var(--paper); }
+  button.danger { color: var(--fail); }
+  button.danger:hover { border-color: var(--fail); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  .status-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+  }
+  .status-box .s-label { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--steel); }
+  .status-box .s-value {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    color: var(--paper);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-box .s-value[data-tone="ok"] { color: var(--live); }
+  .status-box .s-value[data-tone="refused"] { color: var(--fail); }
+  .status-box .s-value[data-tone="idle"] { color: var(--steel); }
+
+  .log {
+    list-style: none;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    display: grid;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--steel);
+    max-height: 11rem;
+    overflow-y: auto;
+  }
+  .log li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.6rem; }
+  .log .dir { color: var(--brass); }
+  .log .dir.in { color: var(--steel); }
+  .log .dir.out { color: var(--brass); }
+  .log .msg { color: var(--paper); word-break: break-word; }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--seam); padding: 2rem 0 3rem; color: var(--steel); font-size: 0.88rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+  footer .foot-brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--steel); }
+  footer .foot-brand svg { width: 1.5rem; height: 1.5rem; display: block; }
+  footer p { margin: 0; }
+  footer a { color: var(--steel); }
+  footer a:hover { color: var(--paper); }
+
+  /* Responsive */
+  @media (max-width: 820px) {
+    .two-col, .proof, .download-grid, .trial { grid-template-columns: minmax(0, 1fr); }
+    .hero { padding: 2.75rem 0 2rem; }
+    section { padding: 2.25rem 0; }
+    .masthead .wrap { flex-wrap: wrap; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .masthead nav { flex-wrap: wrap; gap: 0.4rem 1rem; width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .panel { padding: 1.15rem; }
+    .catalog li { grid-template-columns: auto minmax(0, 1fr); }
+    .catalog .tag { grid-column: 2; justify-self: start; }
+    .buttons button { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Slipworks home">
+      <svg viewBox="-477 0 954 671" role="img" aria-hidden="true" focusable="false">
+        <rect x="-477" y="0" width="954" height="671" fill="#1A232C" rx="60"></rect>
+        <g fill="#C4A574" transform="translate(0 0) scale(0.78) translate(0 95)">
+          <path d="M-172 0H-71L-306 671H-477Z"></path>
+          <path d="M-46 124H46L60 671H-60Z"></path>
+          <path d="M71 0H172L477 671H306Z"></path>
+        </g>
+      </svg>
+      <span>Slipworks</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#game-night">Game night</a>
+      <a href="#download">Download</a>
+      <a href="#browser-trial">Browser trial</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <p class="eyebrow">Game servers, quoted up front</p>
+      <h1 id="hero-title">Ask for a server. Hold the berth and start the free trial.</h1>
+      <p class="lede">Slipworks quotes the catalog price, holds the berth, and boots a free trial on your own machine. <strong>No card on the hold.</strong></p>
+    </div>
+  </section>
+
+  <section id="game-night" aria-labelledby="game-night-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">01 / Game night</p>
+        <h2 id="game-night-title">A game night, start to finish</h2>
+        <p class="section-note">One ask, one quote, one held berth. Here is the whole path.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <p class="ask"><span class="ask-label">Player</span>“6 friends, tonight”</p>
+          <ol class="steps">
+            <li>
+              <span class="step-num">1</span>
+              <span class="step-body">The yard reads the ask and quotes <strong>Stub at $2.40</strong>.
+                <small>The price is the catalog price, 240 cents. A longer or shorter window does not change it.</small>
+              </span>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <span class="step-body">The player holds the berth for <strong>10 minutes</strong>.
+                <small>Nothing is charged on the hold.</small>
+              </span>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <span class="step-body">The free trial boots Stub on the player's own machine.
+                <small>The trial charge is <strong>0</strong>.</small>
+              </span>
+            </li>
+            <li>
+              <span class="step-num">4</span>
+              <span class="step-body">Join is allowed when <code>GET /health</code> returns status 200 and body <code>ok</code>.</span>
+            </li>
+            <li>
+              <span class="step-num">5</span>
+              <span class="step-body">Stop ends the server.
+                <small>The same health request is then refused.</small>
+              </span>
+            </li>
+          </ol>
+          <p class="say"><span>Yard</span>“Stub at $2.40”</p>
+        </div>
+
+        <div>
+          <div class="sunk price-plate" aria-label="Quote summary">
+            <span class="label">Quoted</span>
+            <span class="price-value">$2.40</span>
+          </div>
+          <ul class="price-facts">
+            <li><span class="k">Catalog price</span><span class="v">240 cents</span></li>
+            <li><span class="k">Window</span><span class="v">does not change it</span></li>
+            <li><span class="k">Berth hold</span><span class="v">10 minutes</span></li>
+            <li><span class="k">Charged on the hold</span><span class="v">nothing</span></li>
+            <li><span class="k">Trial charge</span><span class="v">0</span></li>
+          </ul>
+          <p class="qs-note" style="margin: 0.9rem 0 0; font-size: 0.9rem; color: var(--steel);">The hold reserves the berth for 10 minutes. The trial then runs on the player's machine, and the charge is 0.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="catalog" aria-labelledby="catalog-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">02 / Catalog</p>
+        <h2 id="catalog-title">Only Stub is on sale</h2>
+        <p class="section-note">Every other berth stays Coming later. There is nothing to book there yet.</p>
+      </div>
+
+      <ul class="catalog">
+        <li class="sunk stub">
+          <span class="monogram" aria-hidden="true">ST</span>
+          <span>
+            <span class="name">Stub</span>
+            <span class="meta">1 to 8 players. $2.40 per session.</span>
+          </span>
+          <span class="tag open">On sale</span>
+        </li>
+        <li class="sunk">
+          <span class="monogram" aria-hidden="true">LA</span>
+          <span>
+            <span class="name">Berth</span>
+            <span class="meta">Not open yet.</span>
+          </span>
+          <span class="tag later">Coming later</span>
+        </li>
+        <li class="sunk">
+          <span class="monogram" aria-hidden="true">LB</span>
+          <span>
+            <span class="name">Berth</span>
+            <span class="meta">Not open yet.</span>
+          </span>
+          <span class="tag later">Coming later</span>
+        </li>
+        <li class="sunk">
+          <span class="monogram" aria-hidden="true">LC</span>
+          <span>
+            <span class="name">Berth</span>
+            <span class="meta">Not open yet.</span>
+          </span>
+          <span class="tag later">Coming later</span>
+        </li>
+        <li class="sunk">
+          <span class="monogram" aria-hidden="true">LD</span>
+          <span>
+            <span class="name">Berth</span>
+            <span class="meta">Not open yet.</span>
+          </span>
+          <span class="tag later">Coming later</span>
+        </li>
+      </ul>
+      <p class="catalog-foot">Only Stub is on sale. The rest stay Coming later.</p>
+    </div>
+  </section>
+
+  <section id="proof" aria-labelledby="proof-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">03 / Proof</p>
+        <h2 id="proof-title">Built, started, answered, stopped</h2>
+      </div>
+
+      <div class="panel proof">
+        <div>
+          <p>Commit <span class="inline-code">29129f2181e063ca6822d423b1dc86c79d7d2845</span> was built, started, answered <code class="inline-code">GET /health</code> with <code class="inline-code">ok</code>, and stopped. The same health request was then refused.</p>
+          <span class="hash"><strong>SHA</strong> 29129f2181e063ca6822d423b1dc86c79d7d2845</span>
+        </div>
+        <div>
+          <ol class="proof-steps">
+            <li><span class="mark">01</span><span>Built.</span></li>
+            <li><span class="mark">02</span><span>Started.</span></li>
+            <li><span class="mark">03</span><span><code class="inline-code">GET /health</code> answered <code class="inline-code">ok</code>.</span></li>
+            <li><span class="mark">04</span><span>Stopped.</span></li>
+            <li><span class="mark fail">05</span><span>The same request was refused.</span></li>
+          </ol>
+          <p class="proof-note">This is the only run reported here. No other numbers are claimed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" aria-labelledby="download-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">04 / Download</p>
+        <h2 id="download-title">Download the complete build</h2>
+        <p class="section-note">Two archives of the same commit. Pick either one. The build runs on your machine.</p>
+      </div>
+
+      <div class="download-grid">
+        <div class="panel">
+          <a class="dl-primary" href="https://github.com/tylerjharden/slipworks-buildathon/archive/29129f2181e063ca6822d423b1dc86c79d7d2845.tar.gz" rel="noopener">Download the build</a>
+          <a class="dl-secondary" href="https://github.com/tylerjharden/slipworks-buildathon/archive/29129f2181e063ca6822d423b1dc86c79d7d2845.zip" rel="noopener">Zip archive</a>
+          <p class="sha sunk"><span class="sha-label">SHA</span><span class="sha-value">29129f2181e063ca6822d423b1dc86c79d7d2845</span></p>
+        </div>
+
+        <div>
+          <h3>Quick start</h3>
+          <pre><code>Node.js 26.15.0 or newer
+pnpm install
+pnpm --filter @slipworks/faces build
+YARD_NEXT=start FLEET_HOST=process node scripts/yard.mjs</code></pre>
+          <ul class="qs-notes">
+            <li><span>Then open <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a> and stop the yard with <strong>Ctrl-C</strong>.</span></li>
+            <li><span>This path needs <strong>no card, no API key, and no Docker</strong>.</span></li>
+            <li><span><code class="inline-code">node scripts/yard.mjs</code> without <code class="inline-code">YARD_NEXT</code> is the development server. The commands above are the production start.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="browser-trial" aria-labelledby="trial-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">05 / Browser trial</p>
+        <h2 id="trial-title">Browser trial</h2>
+      </div>
+
+      <div class="trial">
+        <div class="trial-copy">
+          <p><strong>This trial runs in your browser. It is not a remote host.</strong></p>
+          <p>The downloaded yard runs on the player's machine. This page is a separate, smaller check of the same rule.</p>
+          <p>A real Worker in this file owns the state. The page only sends messages and renders the replies. The Worker copies the public rule for Stub: 1 to 8 players, 240 cents, and the window never changes it.</p>
+        </div>
+
+        <div class="panel trial-console">
+          <div class="field">
+            <label for="trial-players">Players</label>
+            <input id="trial-players" name="players" type="number" value="6" inputmode="numeric" step="1" min="1" max="8" autocomplete="off">
+          </div>
+
+          <div class="sunk quote-row" aria-live="polite">
+            <span class="q-label">Stub quote</span>
+            <span class="q-value" id="trial-price">$2.40</span>
+          </div>
+
+          <div class="buttons" role="group" aria-label="Trial controls">
+            <button type="button" class="primary" id="trial-start">Start</button>
+            <button type="button" id="trial-health">Health</button>
+            <button type="button" id="trial-stop">Stop</button>
+            <button type="button" class="danger" id="trial-teardown">Teardown</button>
+          </div>
+
+          <div class="sunk status-box">
+            <span class="s-label">GET /health</span>
+            <span class="s-value" id="trial-status" role="status" aria-live="polite" aria-atomic="true" data-tone="idle">idle</span>
+          </div>
+
+          <ol class="sunk log" id="trial-log" aria-label="Worker messages" reversed></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="foot-brand">
+      <svg viewBox="-477 0 954 671" role="img" aria-hidden="true" focusable="false">
+        <rect x="-477" y="0" width="954" height="671" fill="#1A232C" rx="60"></rect>
+        <g fill="#C4A574" transform="translate(0 0) scale(0.78) translate(0 95)">
+          <path d="M-172 0H-71L-306 671H-477Z"></path>
+          <path d="M-46 124H46L60 671H-60Z"></path>
+          <path d="M71 0H172L477 671H306Z"></path>
+        </g>
+      </svg>
+      <span>Slipworks</span>
+    </span>
+    <p>Static page. No accounts, no tracking, no network calls beyond the archive links you click.</p>
+  </div>
+</footer>
+
+<script id="trial-worker" type="text/plain">
+// Worker source for the browser trial. Owns all state. No network access.
+const STUB_ENTRY = { players_min: 1, players_max: 8, price_cents: 240 };
+
+function stubSessionPrice(entry, players) {
+  if (!Number.isInteger(players)) return null;
+  if (players < entry.players_min || players > entry.players_max) return null;
+  return entry.price_cents;
+}
+
+let running = false;
+let closed = false;
+
+self.onmessage = function (event) {
+  const message = event.data;
+
+  if (closed || self.__slipworksClosed) {
+    return;
+  }
+
+  if (message === null || typeof message !== "object") {
+    return;
+  }
+
+  switch (message.type) {
+    case "price": {
+      const cents = stubSessionPrice(STUB_ENTRY, message.players);
+      self.postMessage({ type: "price", cents: cents });
+      return;
+    }
+
+    case "start": {
+      const cents = stubSessionPrice(STUB_ENTRY, message.players);
+      if (cents === STUB_ENTRY.price_cents) {
+        running = true;
+        self.postMessage({ type: "started" });
+      } else {
+        self.postMessage({ type: "refused" });
+      }
+      return;
+    }
+
+    case "health": {
+      if (running) {
+        self.postMessage({ type: "health", status: 200, body: "ok" });
+      } else {
+        self.postMessage({ type: "health", refused: true });
+      }
+      return;
+    }
+
+    case "stop": {
+      running = false;
+      self.postMessage({ type: "stopped" });
+      return;
+    }
+
+    case "teardown": {
+      running = false;
+      closed = true;
+      self.__slipworksClosed = true;
+      self.postMessage({ type: "torn-down" });
+      self.close();
+      return;
+    }
+
+    default:
+      return;
+  }
+};
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var worker = null;
+  var workerUrl = null;
+  var tornDown = false;
+  var running = false;
+  var requestSeq = 0;
+  var pending = {};
+
+  var playersInput = document.getElementById("trial-players");
+  var priceEl = document.getElementById("trial-price");
+  var statusEl = document.getElementById("trial-status");
+  var logEl = document.getElementById("trial-log");
+
+  var startBtn = document.getElementById("trial-start");
+  var healthBtn = document.getElementById("trial-health");
+  var stopBtn = document.getElementById("trial-stop");
+  var teardownBtn = document.getElementById("trial-teardown");
+
+  function setPrice(cents) {
+    if (cents === 240) {
+      priceEl.textContent = "$2.40";
+      priceEl.classList.remove("is-null");
+    } else {
+      priceEl.textContent = "No quote";
+      priceEl.classList.add("is-null");
+    }
+  }
+
+  function setStatus(text, tone) {
+    statusEl.textContent = text;
+    statusEl.setAttribute("data-tone", tone || "idle");
+  }
+
+  function log(dir, text) {
+    var item = document.createElement("li");
+    var d = document.createElement("span");
+    d.className = "dir " + dir;
+    d.textContent = dir === "out" ? "page >" : "worker <";
+    var m = document.createElement("span");
+    m.className = "msg";
+    m.textContent = text;
+    item.appendChild(d);
+    item.appendChild(m);
+    logEl.insertBefore(item, logEl.firstChild);
+    while (logEl.children.length > 30) {
+      logEl.removeChild(logEl.lastChild);
+    }
+  }
+
+  function readPlayers() {
+    var raw = playersInput.value;
+    if (raw === "" || raw === null) return null;
+    var n = Number(raw);
+    return n;
+  }
+
+  function bootWorker() {
+    if (worker) return worker;
+    var source = document.getElementById("trial-worker").textContent;
+    var blob = new Blob([source], { type: "text/javascript" });
+    workerUrl = URL.createObjectURL(blob);
+    worker = new Worker(workerUrl);
+    worker.onmessage = onWorkerMessage;
+    worker.onerror = function () {
+      setStatus("refused", "refused");
+    };
+    return worker;
+  }
+
+  function send(message) {
+    if (tornDown) return;
+    var w = bootWorker();
+    log("out", JSON.stringify(message));
+    w.postMessage(message);
+  }
+
+  function onWorkerMessage(event) {
+    var reply = event.data;
+    log("in", JSON.stringify(reply));
+    if (reply === null || typeof reply !== "object") return;
+
+    switch (reply.type) {
+      case "price":
+        setPrice(reply.cents);
+        return;
+      case "started":
+        running = true;
+        return;
+      case "refused":
+        running = false;
+        return;
+      case "health":
+        if (reply.refused) {
+          setStatus("refused", "refused");
+        } else if (reply.status === 200 && reply.body === "ok") {
+          setStatus("ok", "ok");
+        } else {
+          setStatus("refused", "refused");
+        }
+        return;
+      case "stopped":
+        running = false;
+        return;
+      case "torn-down":
+        running = false;
+        return;
+      default:
+        return;
+    }
+  }
+
+  function onPlayersChange() {
+    if (tornDown) return;
+    var n = readPlayers();
+    send({ type: "price", players: n });
+  }
+
+  playersInput.addEventListener("input", onPlayersChange);
+  playersInput.addEventListener("change", onPlayersChange);
+
+  startBtn.addEventListener("click", function () {
+    if (tornDown) return;
+    send({ type: "start", players: readPlayers() });
+  });
+
+  healthBtn.addEventListener("click", function () {
+    if (tornDown) return;
+    send({ type: "health" });
+  });
+
+  stopBtn.addEventListener("click", function () {
+    if (tornDown) return;
+    send({ type: "stop" });
+  });
+
+  teardownBtn.addEventListener("click", function () {
+    if (tornDown) return;
+    tornDown = true;
+    running = false;
+    if (worker) {
+      log("out", JSON.stringify({ type: "teardown" }));
+      worker.postMessage({ type: "teardown" });
+      worker.terminate();
+      worker = null;
+    }
+    if (workerUrl) {
+      URL.revokeObjectURL(workerUrl);
+      workerUrl = null;
+    }
+    setStatus("idle", "idle");
+    setPrice(null);
+    startBtn.disabled = true;
+    healthBtn.disabled = true;
+    stopBtn.disabled = true;
+    teardownBtn.disabled = true;
+    playersInput.disabled = true;
+  });
+
+  // Ask for the initial quote on load so the price comes from the Worker rule.
+  send({ type: "price", players: readPlayers() });
+})();
+</script>
+
+</body>
+</html>
