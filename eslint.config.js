@@ -9,8 +9,23 @@ export default tseslint.config(
       "coverage/**",
       "contracts/openapi.json",
       "**/*.json",
+      "**/.next/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
+      "**/blob-report/**",
     ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
+  {
+    files: ["**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        fetch: "readonly",
+        setTimeout: "readonly",
+        console: "readonly",
+      },
+    },
+  },
 )

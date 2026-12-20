@@ -26,6 +26,7 @@ import {
   holdExpired,
   noteAuthorization,
   noteServer,
+  noteTrial,
   openQuote,
   placeHold,
   project,
@@ -355,6 +356,27 @@ function rememberResult(
   return { status, body }
 }
 
+function expireIfDue(
+  state: MarketState,
+  deps: CheckoutDeps,
+  caller: Caller,
+  order: Order,
+  scope: string,
+  requestHash: string,
+  trail: Trail,
+): { status: number; body: unknown } | null {
+  if (order.phase !== "expired" && !(order.phase === "held" && holdExpired(order, deps.now()))) return null
+  if (order.phase === "held" && order.hold) {
+    const at = deps.now()
+    const expired = expireOrder(order)
+    putOrder(state, expired)
+    trail.audits.push(memberAudit(caller, "hold.expire", { type: "hold", id: order.hold.id }, "expired a hold", at))
+    trail.events.push(emit("hold.expired", expired.tenant_id, expired.id, { hold_id: order.hold.id }, at))
+  }
+  const result = errorResult(409, "hold_expired", "the hold expired", caller.requestId)
+  return rememberResult(state, scope, requestHash, result.status, result.body)
+}
+
 async function failBoot(
   state: MarketState,
   deps: CheckoutDeps,
@@ -399,20 +421,14 @@ export async function createPayment(
   if (!parsed.success) throw new CheckoutError(400, "invalid", "payment body is invalid")
   const order = orderByHold(state, caller.tenantId, parsed.data.hold_id)
   if (!order) throw new CheckoutError(404, "not_found", "hold not found")
+  if (order.server_id && !order.stripe_id && order.phase === "held") {
+    throw new CheckoutError(409, "conflict", "this hold is a free trial")
+  }
   if (order.phase === "joinable" || order.phase === "booting" || order.phase === "captured") {
     return rememberResult(state, scope, requestHash, 200, project(order))
   }
-  if (order.phase === "expired" || (order.phase === "held" && holdExpired(order, deps.now()))) {
-    if (order.phase === "held" && order.hold) {
-      const at = deps.now()
-      const expired = expireOrder(order)
-      putOrder(state, expired)
-      trail.audits.push(memberAudit(caller, "hold.expire", { type: "hold", id: order.hold.id }, "expired a hold", at))
-      trail.events.push(emit("hold.expired", expired.tenant_id, expired.id, { hold_id: order.hold.id }, at))
-    }
-    const result = errorResult(409, "hold_expired", "the hold expired", caller.requestId)
-    return rememberResult(state, scope, requestHash, result.status, result.body)
-  }
+  const due = expireIfDue(state, deps, caller, order, scope, requestHash, trail)
+  if (due) return due
   if (order.phase !== "held" || !order.hold) throw new CheckoutError(409, "conflict", "booking is not held")
   const hold = order.hold
 
@@ -499,6 +515,67 @@ export async function createPayment(
   trail.audits.push(memberAudit(caller, "payment.capture", { type: "payment", id: payment.id }, "captured a payment", at))
   trail.events.push(emit("payment.confirmed", settled.tenant_id, settled.id, { payment }, at))
   return rememberResult(state, scope, requestHash, 200, project(settled))
+}
+
+function trialEnvelope(order: Order, serverId: string): { trial: true; charge_cents: 0; booking: ReturnType<typeof project>; server_id: string } {
+  return { trial: true, charge_cents: 0, booking: project(order), server_id: serverId }
+}
+
+export async function createTrial(
+  state: MarketState,
+  deps: CheckoutDeps,
+  caller: Caller,
+  json: unknown,
+  idempotencyKey: string | null,
+  requestHash: string,
+  trail: Trail,
+): Promise<{ status: number; body: unknown }> {
+  if (idempotencyKey === null) throw new CheckoutError(400, "invalid", "idempotency key is required")
+  const scope = `${caller.tenantId} trial ${idempotencyKey}`
+  const replay = findReplay(state, scope, requestHash)
+  if (replay === "conflict") throw new CheckoutError(409, "conflict", "idempotency key was used with a different body")
+  if (replay) return { status: replay.status, body: replay.body }
+
+  const parsed = createPaymentRequestSchema.safeParse(json)
+  if (!parsed.success) throw new CheckoutError(400, "invalid", "trial body is invalid")
+  const order = orderByHold(state, caller.tenantId, parsed.data.hold_id)
+  if (!order) throw new CheckoutError(404, "not_found", "hold not found")
+  if (order.stripe_id) throw new CheckoutError(409, "conflict", "this hold already has a Stripe authorization")
+  const due = expireIfDue(state, deps, caller, order, scope, requestHash, trail)
+  if (due) return due
+  if (order.phase !== "held" || !order.hold) throw new CheckoutError(409, "conflict", "booking is not held")
+
+  let current = order.payment_id ? order : noteTrial(order, idempotencyKey)
+  putOrder(state, current)
+  if (current.server_id) {
+    const at = deps.now()
+    trail.audits.push(memberAudit(caller, "trial.start", { type: "booking", id: current.id }, "returned an existing free trial", at))
+    return rememberResult(state, scope, requestHash, 200, trialEnvelope(current, current.server_id))
+  }
+  if (!current.hold || !current.payment_id) throw new CheckoutError(409, "conflict", "booking is not held")
+
+  let boot
+  try {
+    boot = await deps.fleet.boot({
+      token: caller.token,
+      holdId: current.hold.id,
+      catalogEntryId: current.quote.catalog_entry_id,
+      idempotencyKey: scopedKey("boot", idempotencyKey),
+      paymentId: current.payment_id,
+      players: current.quote.players,
+      endsAt: current.quote.end_at,
+    })
+  } catch (error) {
+    if (error instanceof PortError) return failBoot(state, deps, caller, current, scope, requestHash, trail)
+    throw error
+  }
+  if (boot.outcome === "failed") return failBoot(state, deps, caller, current, scope, requestHash, trail)
+
+  current = noteServer(current, boot.serverId)
+  putOrder(state, current)
+  const at = deps.now()
+  trail.audits.push(memberAudit(caller, "trial.start", { type: "booking", id: current.id }, "started a free trial", at))
+  return rememberResult(state, scope, requestHash, 200, trialEnvelope(current, boot.serverId))
 }
 
 function ignoreWebhook(

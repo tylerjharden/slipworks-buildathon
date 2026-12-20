@@ -77,6 +77,10 @@ web_modules/
 # Next.js build output
 .next
 out
+playwright-report/
+test-results/
+blob-report/
+faces/proof/
 
 # Nuxt.js build / generate output
 .nuxt
@@ -168,6 +172,9 @@ fleet/data/
 
 # Marketplace state
 marketplace/data/
+
+# Yard launch directories
+.yard-runs/
 
 # Partial writes
 *.tmp

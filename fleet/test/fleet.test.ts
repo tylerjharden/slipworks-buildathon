@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
@@ -75,10 +75,12 @@ function memoryHost(hooks?: { pull?: () => Promise<void>; health?: () => Promise
   host: GameHost
   worlds: WorldFile[]
   allocations: number
+  starts: number
 } {
   const ports = new PortLedger()
   const worlds: WorldFile[] = []
   const allocations = { count: 0 }
+  const starts = { count: 0 }
   const host: GameHost = {
     restore(slots) {
       for (const slot of slots) ports.hold(slot.fleet, slot.pool, slot.port)
@@ -108,7 +110,7 @@ function memoryHost(hooks?: { pull?: () => Promise<void>; health?: () => Promise
       worlds.push({ server_id: world.server_id, players: world.players })
     },
     async start() {
-      return undefined
+      starts.count += 1
     },
     async health() {
       if (hooks?.health) await hooks.health()
@@ -117,7 +119,16 @@ function memoryHost(hooks?: { pull?: () => Promise<void>; health?: () => Promise
       return undefined
     },
   }
-  return { host, worlds, get allocations() { return allocations.count } }
+  return {
+    host,
+    worlds,
+    get allocations() {
+      return allocations.count
+    },
+    get starts() {
+      return starts.count
+    },
+  }
 }
 
 async function withFleet(
@@ -372,6 +383,115 @@ test("fleet API boots, isolates tenants, and releases twice", async () => {
   })
 })
 
+function defer(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: () => void = () => undefined
+  const promise = new Promise<void>((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+function waitForStateWrite(dir: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const watcher = watch(dir, { persistent: false }, (_event, filename) => {
+      const name = typeof filename === "string" ? filename : ""
+      if (name !== "state.json") return
+      clearTimeout(timer)
+      watcher.close()
+      resolve()
+    })
+    const timer = setTimeout(() => {
+      watcher.close()
+      reject(new Error("the retry did not reach the fleet"))
+    }, 2000)
+  })
+}
+
+test("a pending boot retry does not start a second process", async () => {
+  const player = identity("player")
+  const entered = defer()
+  const release = defer()
+  let pulls = 0
+  const memory = memoryHost({
+    pull: () => {
+      pulls += 1
+      if (pulls > 1) return Promise.resolve()
+      entered.resolve()
+      return release.promise
+    },
+  })
+  await withFleet(memory.host, [player], async (fleet) => {
+    const holdId = mintHoldId()
+    const body = bootBody("A", 4, holdId)
+    const reserved = await post(fleet.url, "/v1/allocations", player.token, {
+      intent: "reserve",
+      hold_id: holdId,
+      catalog_entry_id: stubCatalogId(),
+      pool: "A",
+    })
+    const reservedBody = allocationSchema.parse(reserved.body)
+    assert.equal(reservedBody.state, "reserved")
+
+    const first = post(fleet.url, "/v1/allocations", player.token, body, "trial-boot")
+    await entered.promise
+    const serverId = serverIdOnDisk(fleet.dataDir)
+    if (!serverId) throw new Error("boot did not record a server")
+    const hidden = await ownedServer(fleet, player.token, serverId)
+    assert.equal(hidden.phase, "booting")
+    if (hidden.phase !== "booting") return
+    assert.equal(hidden.join_address, null)
+    assert.equal(hidden.password, null)
+    assert.equal(hidden.invite_path, null)
+    assert.equal(hidden.hold_id, holdId)
+    assert.equal(hidden.payment_id, body.payment_id)
+    assert.equal(hidden.tenant_id, player.tenantId)
+    const listed = await call(fleet.url, "/v1/servers", { headers: { authorization: `Bearer ${player.token}` } })
+    assert.equal(listed.status, 200)
+    if (!isRecord(listed.body) || !Array.isArray(listed.body.servers)) throw new Error("server list is missing")
+    const visible = listed.body.servers.map((item) => serverSchema.parse(item))
+    assert.equal(visible.length, 1)
+    assert.equal(visible[0]?.phase, "booting")
+    assert.equal(memory.allocations, 1)
+    assert.equal(memory.starts, 0)
+
+    const written = waitForStateWrite(fleet.dataDir)
+    const second = post(fleet.url, "/v1/allocations", player.token, body, "trial-boot")
+    await written
+    assert.equal(pulls, 1)
+    assert.equal(memory.allocations, 1)
+    assert.equal(memory.starts, 0)
+    const rows = allocationsOnDisk(fleet.dataDir).filter((item) => item.hold_id === holdId)
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0]?.id, reservedBody.id)
+
+    release.resolve()
+    const finished = allocationSchema.parse((await first).body)
+    const retried = allocationSchema.parse((await second).body)
+    assert.equal(finished.state, "booting")
+    assert.equal(retried.state, "booting")
+    if (finished.state !== "booting" || retried.state !== "booting") return
+    assert.equal(finished.id, reservedBody.id)
+    assert.equal(retried.id, reservedBody.id)
+    assert.equal(finished.server_id, serverId)
+    assert.equal(retried.server_id, serverId)
+    assert.equal(pulls, 1)
+    assert.equal(memory.allocations, 1)
+    assert.equal(memory.starts, 1)
+
+    const ready = await ownedServer(fleet, player.token, serverId)
+    assert.equal(ready.phase, "joinable")
+    if (ready.phase !== "joinable") return
+    assert.equal(ready.hold_id, holdId)
+    assert.equal(ready.payment_id, body.payment_id)
+    assert.equal(ready.tenant_id, player.tenantId)
+    assert.match(ready.join_address, /^127\.0\.0\.1:\d+$/)
+    assert.match(ready.invite_path, /^\/j\/[A-Za-z0-9]{4,16}$/)
+    assert.equal(ready.password.length > 0, true)
+    assert.equal(JSON.stringify(eventsOf(fleet.dataDir)).includes(ready.password), false)
+    assert.equal(JSON.stringify(memory.worlds).includes(ready.password), false)
+  })
+})
+
 test("stop while a server is booting is rejected", async () => {
   const player = identity("player")
   const memory = memoryHost({
@@ -444,7 +564,13 @@ test("a paused stub is not sold", async () => {
   }
 })
 
-test("a real container reaches joinable, reports the join address, and releases", { timeout: 180_000 }, async () => {
+test("a real container reaches joinable, reports the join address, and releases", { timeout: 180_000 }, async (t) => {
+  try {
+    await docker(["version"])
+  } catch {
+    t.skip("docker is not installed")
+    return
+  }
   await removeSlipworksContainers()
   const player = identity("player")
   const studio = identity("studio")

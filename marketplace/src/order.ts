@@ -218,6 +218,15 @@ export function noteAuthorization(order: Order, stripeId: string, payKey: string
   })
 }
 
+export function noteTrial(order: Order, payKey: string): Order {
+  if (order.phase !== "held") throw new TransitionError(order.phase, "held")
+  return orderSchema.parse({
+    ...order,
+    pay_key: idempotencyKeySchema.parse(payKey),
+    payment_id: order.payment_id ?? mintPaymentId(),
+  })
+}
+
 export function noteServer(order: Order, serverId: ServerId): Order {
   if (order.phase !== "held") throw new TransitionError(order.phase, "held")
   return orderSchema.parse({ ...order, server_id: serverId })

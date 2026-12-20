@@ -36,6 +36,7 @@ export const marketAuditSchema = z
       "payment.decline",
       "payment.capture",
       "payment.release",
+      "trial.start",
       "webhook.apply",
       "webhook.ignore",
     ]),

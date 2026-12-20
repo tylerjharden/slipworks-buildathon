@@ -8,9 +8,10 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc -p contracts && tsc -p platform && tsc -p fleet && tsc -p marketplace",
-    "test": "node --test contracts/test/*.test.ts platform/test/*.test.ts fleet/test/*.test.ts marketplace/test/*.test.ts",
-    "openapi": "node contracts/scripts/write-openapi.ts"
+    "typecheck": "tsc -p contracts && tsc -p platform && tsc -p fleet && tsc -p marketplace && tsc -p faces",
+    "test": "node --test contracts/test/*.test.ts platform/test/*.test.ts fleet/test/*.test.ts marketplace/test/*.test.ts faces/test/*.test.ts",
+    "openapi": "node contracts/scripts/write-openapi.ts",
+    "demo": "node scripts/yard.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
