@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process"
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createServer, type Server } from "node:net"
+import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import assert from "node:assert/strict"
@@ -9,7 +10,6 @@ import { fileURLToPath } from "node:url"
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const scriptSource = readFileSync(join(repoRoot, "scripts", "yard.mjs"), "utf8")
-const scratchRoot = "/tmp/opencode"
 
 const SENTINEL_DIRS = ["platform/data", "fleet/data", "marketplace/data"]
 
@@ -19,7 +19,7 @@ type Yard = {
 }
 
 function makeYard(platformMain: string): Yard {
-  const root = mkdtempSync(join(scratchRoot, "yard-launch-"))
+  const root = mkdtempSync(join(tmpdir(), "yard-launch-"))
   const script = join(root, "scripts", "yard.mjs")
   mkdirSync(join(root, "scripts"), { recursive: true })
   writeFileSync(script, scriptSource)
