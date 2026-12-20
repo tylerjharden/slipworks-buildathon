@@ -1,11 +1,7 @@
-import { randomUUID } from "node:crypto"
 import { mintRequestId } from "@slipworks/contracts"
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai"
-import { PlaneError } from "@/lib/errors.ts"
-import { completeRuntime } from "@/lib/nexus.ts"
+import { YardError, quoteTurn } from "@/lib/live.ts"
 import { readToken } from "@/lib/session.ts"
-import { getPlane } from "@/lib/singleton.ts"
-import { runTurn } from "@/lib/turn.ts"
 
 export const dynamic = "force-dynamic"
 
@@ -53,40 +49,26 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: { code: "invalid", message: "ask body is invalid", request_id: requestId } }, { status: 400 })
   }
-  const text = lastUserText(payload)
-  const inputMode = isRecord(payload) && payload.inputMode === "voice" ? "voice" : "text"
-  const plane = getPlane()
   try {
-    const turn = await runTurn(
-      plane,
-      token,
-      { text, inputMode, runId: priorRunId(payload) },
-      requestId,
-      (input) => completeRuntime({ purpose: "catalog_note", input }),
-    )
-    plane.noteRuntime(token, requestId, `chat-${randomUUID()}`)
+    const turn = await quoteTurn(token, lastUserText(payload), priorRunId(payload))
     const stream = createUIMessageStream({
       execute({ writer }) {
         const textId = "reply"
         writer.write({ type: "start" })
         writer.write({ type: "start-step" })
         for (const tool of turn.tools) {
-          const toolCallId = `${tool.name}-${turn.run_id}-${requestId.slice(-6)}`
+          const toolCallId = `${tool.name}-${turn.run_id}`
           writer.write({
             type: "tool-input-available",
             toolCallId,
             toolName: tool.name,
             input: { summary: tool.summary },
           })
-          if (tool.state === "error") {
-            writer.write({ type: "tool-output-error", toolCallId, errorText: tool.summary })
-          } else {
-            writer.write({
-              type: "tool-output-available",
-              toolCallId,
-              output: { summary: tool.summary, duration_ms: tool.duration_ms },
-            })
-          }
+          writer.write({
+            type: "tool-output-available",
+            toolCallId,
+            output: { summary: tool.summary, duration_ms: tool.duration_ms },
+          })
         }
         writer.write({ type: "text-start", id: textId })
         writer.write({ type: "text-delta", id: textId, delta: turn.reply })
@@ -108,12 +90,10 @@ export async function POST(request: Request) {
         writer.write({ type: "finish", finishReason: "stop" })
       },
     })
-    console.log(JSON.stringify({ level: "info", request_id: requestId, path: "/api/chat", status: 200 }))
     return createUIMessageStreamResponse({ stream })
   } catch (error) {
-    const status = error instanceof PlaneError ? error.status : 500
-    const message = error instanceof PlaneError ? error.message : "the yard could not finish that"
-    console.log(JSON.stringify({ level: "info", request_id: requestId, path: "/api/chat", status }))
+    const status = error instanceof YardError ? error.status : 500
+    const message = error instanceof YardError ? error.message : "the yard could not finish that"
     return Response.json({ error: { code: "invalid", message, request_id: requestId } }, { status })
   }
 }

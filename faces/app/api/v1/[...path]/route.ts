@@ -1,46 +1,43 @@
-import { dispatch, publicBody } from "@/lib/dispatch.ts"
 import { readToken } from "@/lib/session.ts"
-import { getPlane } from "@/lib/singleton.ts"
-import { stampRun } from "@/lib/turn.ts"
+import { marketplaceUrl } from "@/lib/upstream.ts"
 
 export const dynamic = "force-dynamic"
 
-async function handle(request: Request, path: string): Promise<Response> {
-  const token = await readToken()
-  const idempotencyKey = request.headers.get("idempotency-key")
-  let body: unknown = null
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    const raw = await request.text()
-    if (raw.length > 0) {
-      try {
-        body = JSON.parse(raw) as unknown
-      } catch {
-        body = null
-      }
-    }
-  }
-  const started = performance.now()
-  const result = await dispatch(getPlane(), {
-    method: request.method,
-    path,
-    token,
-    idempotencyKey,
-    body,
-  })
-  if (token && result.status < 300 && isRecord(result.body) && typeof result.body.id === "string") {
-    const elapsed = Math.round(performance.now() - started)
-    if (path === "/v1/holds") stampRun(getPlane(), token, result.body.id, "hold_placed", elapsed)
-  }
-  const payload = publicBody(request.method, path, result.body)
-  console.log(JSON.stringify({ level: "info", request_id: result.requestId, path, status: result.status }))
-  return Response.json(payload, {
-    status: result.status,
-    headers: { "x-request-id": result.requestId },
-  })
+const ALLOWED = ["/v1/asks", "/v1/quotes", "/v1/holds", "/v1/payments", "/v1/trials", "/v1/bookings"]
+
+function allowed(path: string): boolean {
+  return ALLOWED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
+async function handle(request: Request, path: string): Promise<Response> {
+  const token = await readToken()
+  if (!token) {
+    return Response.json({ error: { code: "unauthorized", message: "bearer token is required", request_id: "missing" } }, { status: 401 })
+  }
+  if (!allowed(path)) {
+    return Response.json({ error: { code: "not_found", message: "route not found", request_id: "missing" } }, { status: 404 })
+  }
+  const headers = new Headers()
+  headers.set("authorization", `Bearer ${token}`)
+  const idempotency = request.headers.get("idempotency-key")
+  if (idempotency) headers.set("idempotency-key", idempotency)
+  let body: string | undefined
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    body = await request.text()
+    if (body.length > 0) headers.set("content-type", "application/json")
+  }
+  const response = await fetch(new URL(path, marketplaceUrl()), {
+    method: request.method,
+    headers,
+    body: body && body.length > 0 ? body : undefined,
+    cache: "no-store",
+  })
+  const text = await response.text()
+  const out = new Headers()
+  out.set("content-type", "application/json; charset=utf-8")
+  const requestId = response.headers.get("x-request-id")
+  if (requestId) out.set("x-request-id", requestId)
+  return new Response(text, { status: response.status, headers: out })
 }
 
 type Context = { params: Promise<{ path: string[] }> }

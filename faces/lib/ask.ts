@@ -122,8 +122,8 @@ export function composeReply(result: ParseResult): string {
   if (!result.ok) return result.message
   const plan = result.plan
   if (plan.players === 6 && plan.hours === 4 && plan.label.startsWith("Tonight")) {
-    return "Six players, tonight. Stub is the one game I can book right now, so I priced that. I set it for 20:00 to 24:00 ET."
+    return "Six players, tonight, 20:00 to 24:00 ET. Stub is the only server on sale."
   }
   const who = plan.players === 1 ? "Just you" : `${playerWord(plan.players)} players`
-  return `${who}. Stub is the one game I can book right now, so I priced that. ${plan.label}.`
+  return `${who}. Stub is the only server on sale. ${plan.label}.`
 }

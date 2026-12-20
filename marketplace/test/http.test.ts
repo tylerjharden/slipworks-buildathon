@@ -388,6 +388,26 @@ test("an expired quote stays quoted and an expired hold cannot be captured", asy
   })
 })
 
+test("an expired hold does not boot", async () => {
+  await withWorld(async (world) => {
+    const quote = await quoted(world, START, END)
+    const held = bookingSchema.parse((await post(world, "/v1/holds", { quote_id: quote.quote.id })).json)
+    assert.equal(held.status, "held")
+    if (held.status !== "held") return
+    world.setNow("2026-12-16T20:11:00.000Z")
+    const trial = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-late" })
+    assert.equal(trial.status, 409)
+    assert.equal(errorSchema.parse(trial.json).error.code, "hold_expired")
+    assert.equal(bookingSchema.parse((await get(world, `/v1/bookings/${held.id}`)).json).status, "expired")
+    assert.equal(world.trace.includes("boot"), false)
+    assert.equal(world.trace.includes("authorize"), false)
+    const again = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-late" })
+    assert.equal(again.status, 409)
+    assert.equal(errorSchema.parse(again.json).error.code, "hold_expired")
+    assert.equal(world.trace.includes("boot"), false)
+  })
+})
+
 test("fleet reserve and boot failures do not capture", async () => {
   await withWorld(async (world) => {
     world.setMode("reserve-error")
@@ -559,6 +579,59 @@ test("releasing a hold cancels the payment authorization", async () => {
     assert.equal(world.trace.filter((item) => item === "release").length, 1)
   })
 })
+
+test("a free trial boots without Stripe", async () => {
+  await withWorld(async (world) => {
+    const quote = await quoted(world, START, END)
+    const short = await quoted(world, START, SHORT_END)
+    assert.equal(quote.quote.price_cents, short.quote.price_cents)
+    const held = bookingSchema.parse((await post(world, "/v1/holds", { quote_id: quote.quote.id })).json)
+    assert.equal(held.status, "held")
+    if (held.status !== "held") return
+    const trial = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-1" })
+    assert.equal(trial.status, 200)
+    assert.equal(isRecord(trial.json) && trial.json.trial, true)
+    assert.equal(isRecord(trial.json) && trial.json.charge_cents, 0)
+    const booking = bookingSchema.parse(isRecord(trial.json) ? trial.json.booking : null)
+    assert.equal(booking.status, "held")
+    const serverId = isRecord(trial.json) && typeof trial.json.server_id === "string" ? trial.json.server_id : ""
+    assert.match(serverId, /^sv_[0-9a-f]{32}$/)
+    assert.deepEqual(world.trace, ["reserve", "boot"])
+    const replay = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-1" })
+    assert.equal(replay.status, 200)
+    assert.equal(isRecord(replay.json) && replay.json.server_id, serverId)
+    assert.deepEqual(world.trace, ["reserve", "boot"])
+    const again = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-2" })
+    assert.equal(again.status, 200)
+    assert.equal(isRecord(again.json) && again.json.server_id, serverId)
+    assert.deepEqual(world.trace, ["reserve", "boot"])
+    const paid = await post(world, "/v1/payments", { hold_id: held.hold.id }, world.token, { "idempotency-key": "pay-after-trial" })
+    assert.equal(paid.status, 409)
+    assert.equal(errorSchema.parse(paid.json).error.message, "this hold is a free trial")
+    const stored = readFileSync(join(world.dataDir, "audit.jsonl"), "utf8")
+    assert.equal(stored.includes("started a free trial"), true)
+    assert.equal(stored.includes("pi_"), false)
+  })
+})
+
+test("a failed free trial releases the hold and does not call Stripe", async () => {
+  await withWorld(async (world) => {
+    world.setMode("failed")
+    const quote = await quoted(world, START, END)
+    const held = bookingSchema.parse((await post(world, "/v1/holds", { quote_id: quote.quote.id })).json)
+    assert.equal(held.status, "held")
+    if (held.status !== "held") return
+    const trial = await post(world, "/v1/trials", { hold_id: held.hold.id }, world.token, { "idempotency-key": "trial-fail" })
+    assert.equal(trial.status, 409)
+    assert.equal(errorSchema.parse(trial.json).error.message, "boot failed and the hold was released")
+    assert.equal(bookingSchema.parse((await get(world, `/v1/bookings/${held.id}`)).json).status, "released")
+    assert.deepEqual(world.trace, ["reserve", "boot", "fleet-release"])
+  })
+})
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
 
 test("catalog and session adapters fail closed", async () => {
   const hash = createHash("sha256").update("stub").digest("hex")

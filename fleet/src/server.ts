@@ -87,6 +87,7 @@ type FleetContext = {
   store: FileStore
   host: GameHost
   sold: SoldStub | null
+  platformDataDir?: string
   tail: Promise<void>
   locks: Map<string, Promise<unknown>>
   inflight: Map<string, Promise<Result>>
@@ -220,14 +221,23 @@ function lockServer<T>(ctx: FleetContext, id: string, fn: () => Promise<T>): Pro
   return run
 }
 
-function requireSession(state: FleetState, req: IncomingMessage): SessionRecord {
+function requireSession(ctx: FleetContext, state: FleetState, req: IncomingMessage): SessionRecord {
   const header = req.headers.authorization
   if (typeof header !== "string" || !header.startsWith("Bearer ")) {
     throw new HttpError(401, "unauthorized", "bearer token is required")
   }
   const token = header.slice("Bearer ".length)
   if (!tokenSchema.safeParse(token).success) throw new HttpError(401, "unauthorized", "bearer token is required")
-  const session = state.sessions.find((item) => item.hash === sha256(token))
+  const hash = sha256(token)
+  let session = state.sessions.find((item) => item.hash === hash)
+  if (!session && ctx.platformDataDir) {
+    try {
+      session = readPlatformSessions(ctx.platformDataDir).find((item) => item.hash === hash)
+    } catch {
+      session = undefined
+    }
+    if (session) state.sessions.push(session)
+  }
   if (!session) throw new HttpError(401, "unauthorized", "bearer token is required")
   return session
 }
@@ -410,7 +420,7 @@ function releasedAllocation(allocation: Allocation): Allocation {
 }
 
 function reserve(ctx: FleetContext, state: FleetState, req: IncomingMessage, request: Extract<CreateAllocationRequest, { intent: "reserve" }>, key: string | null, requestHash: string): Mutation<Result> {
-  const session = requireSession(state, req)
+  const session = requireSession(ctx, state, req)
   const replay = takeReplay(state, key, session.member_id, requestHash)
   if (replay) return { value: replay, events: [] }
   if (!ctx.sold || request.catalog_entry_id !== ctx.sold.id) throw new HttpError(409, "catalog_not_sellable", "only the stub is sold")
@@ -447,7 +457,7 @@ function reserve(ctx: FleetContext, state: FleetState, req: IncomingMessage, req
 }
 
 function prepareBoot(ctx: FleetContext, state: FleetState, req: IncomingMessage, request: BootRequest, key: string | null, requestHash: string): Mutation<Gate> {
-  const session = requireSession(state, req)
+  const session = requireSession(ctx, state, req)
   const replay = takeReplay(state, key, session.member_id, requestHash)
   if (replay) return { value: { kind: "done", result: replay }, events: [] }
   const sold = assertStub(ctx, request.catalog_entry_id, request.players, request.ends_at)
@@ -691,7 +701,7 @@ async function releaseAllocation(ctx: FleetContext, req: IncomingMessage, alloca
   const parsed = ALLOCATION_ID.test(allocationIdRaw) ? allocationIdRaw : null
   if (parsed === null) throw new HttpError(404, "not_found", "allocation not found")
   const looked = await withState(ctx, (state) => {
-    const session = requireSession(state, req)
+    const session = requireSession(ctx, state, req)
     const allocation = findAllocation(state, session.tenant_id, parsed)
     if (!allocation) throw new HttpError(404, "not_found", "allocation not found")
     return { value: allocation, events: [] }
@@ -700,7 +710,7 @@ async function releaseAllocation(ctx: FleetContext, req: IncomingMessage, alloca
   const lockId = looked.server_id ?? looked.id
   return lockServer(ctx, lockId, async () => {
     const changed = await withState(ctx, (state) => {
-      const session = requireSession(state, req)
+      const session = requireSession(ctx, state, req)
       const allocation = findAllocation(state, session.tenant_id, parsed)
       if (!allocation) throw new HttpError(404, "not_found", "allocation not found")
       if (allocation.state === "released") {
@@ -740,7 +750,7 @@ async function stopServer(ctx: FleetContext, req: IncomingMessage, serverIdRaw: 
   if (parsed === null) throw new HttpError(404, "not_found", "server not found")
   return lockServer(ctx, parsed, async () => {
     const changed = await withState(ctx, (state) => {
-      const session = requireSession(state, req)
+      const session = requireSession(ctx, state, req)
       const server = findOwnedServer(state, session.tenant_id, parsed)
       if (!server) throw new HttpError(404, "not_found", "server not found")
       if (server.phase === "booting") throw new HttpError(409, "conflict", "server is still booting")
@@ -759,8 +769,8 @@ async function stopServer(ctx: FleetContext, req: IncomingMessage, serverIdRaw: 
   })
 }
 
-function readServer(state: FleetState, req: IncomingMessage, serverIdRaw: string): Result {
-  const session = requireSession(state, req)
+function readServer(ctx: FleetContext, state: FleetState, req: IncomingMessage, serverIdRaw: string): Result {
+  const session = requireSession(ctx, state, req)
   const parsed = SERVER_ID.test(serverIdRaw) ? serverIdRaw : null
   if (parsed === null) throw new HttpError(404, "not_found", "server not found")
   const server = findOwnedServer(state, session.tenant_id, parsed)
@@ -779,6 +789,14 @@ function pathId(pathname: string, prefix: string, suffix = ""): string | null {
 async function route(ctx: FleetContext, req: IncomingMessage): Promise<Result> {
   const url = new URL(req.url ?? "/", "http://127.0.0.1")
   if (req.method === "GET" && url.pathname === "/health") return { status: 200, body: healthSchema.parse({ ok: true }) }
+
+  if (req.method === "GET" && url.pathname === "/v1/servers") {
+    return withState(ctx, (state) => {
+      const session = requireSession(ctx, state, req)
+      const servers = state.servers.filter((item) => item.tenant_id === session.tenant_id)
+      return { value: { status: 200, body: { servers } }, events: [] }
+    })
+  }
 
   if (req.method === "POST" && url.pathname === "/v1/allocations") {
     const raw = await readRaw(req)
@@ -806,7 +824,7 @@ async function route(ctx: FleetContext, req: IncomingMessage): Promise<Result> {
   if (stopId) return stopServer(ctx, req, stopId)
 
   const serverId = req.method === "GET" ? pathId(url.pathname, "/v1/servers/") : null
-  if (serverId) return withState(ctx, (state) => ({ value: readServer(state, req, serverId), events: [] }))
+  if (serverId) return withState(ctx, (state) => ({ value: readServer(ctx, state, req, serverId), events: [] }))
 
   throw new HttpError(404, "not_found", "route not found")
 }
@@ -839,6 +857,7 @@ export async function startFleet(options: {
     store,
     host,
     sold: options.sold ?? readSoldStub(options.platformDataDir),
+    platformDataDir: options.platformDataDir,
     tail: Promise.resolve(),
     locks: new Map(),
     inflight: new Map(),

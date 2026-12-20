@@ -42,6 +42,16 @@ function prompt(askText: string): string {
   ].join("\n")
 }
 
+export function yardNexus(): NexusPort {
+  return {
+    async readSpec(askText) {
+      const spec = parseServerSpec(askText)
+      if (!spec) throw new SpecError()
+      return spec
+    },
+  }
+}
+
 export function fireworksNexus(apiKey: string, fetchImpl: typeof fetch = fetch): NexusPort {
   return {
     async readSpec(askText) {

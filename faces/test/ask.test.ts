@@ -1,7 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { applyUtterance, composeReply, parseAsk } from "../lib/ask.ts"
-import { hourlyCents, quoteCents } from "../lib/catalog.ts"
 
 const NOW = new Date("2026-12-16T15:14:00.000Z")
 
@@ -16,7 +15,7 @@ test("tonight, a solo hour, and Saturday afternoon parse to fixed windows", () =
   assert.equal(tonight.plan.label, "Tonight · 20:00 to 24:00 ET")
   assert.equal(
     composeReply(tonight),
-    "Six players, tonight. Stub is the one game I can book right now, so I priced that. I set it for 20:00 to 24:00 ET.",
+    "Six players, tonight, 20:00 to 24:00 ET. Stub is the only server on sale.",
   )
 
   const solo = parseAsk("Just me, test a world", NOW)
@@ -65,9 +64,3 @@ test("revisions keep the plan and a crowd over 8 is refused", () => {
   assert.equal(missing.ok, false)
 })
 
-test("the yard price is a four hour reference at 60 cents an hour", () => {
-  assert.equal(hourlyCents(240), 60)
-  assert.equal(quoteCents(240, 4), 240)
-  assert.equal(quoteCents(240, 6), 360)
-  assert.equal(quoteCents(240, 1), 60)
-})

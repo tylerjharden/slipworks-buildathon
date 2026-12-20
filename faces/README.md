@@ -2,22 +2,25 @@
 
 Yard and Stage screens. The package is `@slipworks/faces`.
 
+## Clean start
+
+From the repository root, with Node.js 26.15.0 or newer:
+
 ```
-pnpm --filter @slipworks/faces dev
+pnpm install
+node scripts/yard.mjs
 ```
 
-That serves the yard on port 3000. `SLIPWORKS_NEXUS_MODE=mock` keeps the concierge off the network and answers from the local parser. With the mode unset, the server calls platform `POST /v1/runtime/complete` when `SLIPWORKS_PLATFORM_URL` is set, and otherwise calls Fireworks directly when `FIREWORKS_NEXUS_API_KEY` is set. The browser never sees the key.
+Open http://127.0.0.1:3000. Stop it with Ctrl-C. The script removes `platform/data`, `fleet/data`, and `marketplace/data`, then starts again from an empty catalog.
 
-`SLIPWORKS_BOOT_STEP_MS` is the mock boot step length. The default is 700.
+No account and no API key are required. The script creates a studio, publishes the Stub catalog, and boots Stub as a loopback process. Set `FLEET_HOST=docker` before the command only when Docker should boot the stub image instead.
 
-Catalog rows come from the yard fixture until `SLIPWORKS_PLATFORM_URL` is set. A set URL that fails is shown as an error. It is not replaced by the fixture. Marketplace and fleet URLs are reserved for those planes. Booking, hold, pay, and boot stay on the in-process mock until those routes are ready to take the same contracts.
+The free trial charges nothing. It quotes the catalog price, holds the berth, and boots Stub. Stripe runs only when `STRIPE_SECRET_KEY` is a test key (`sk_test_`). A live key is ignored. The pay button does not send a card number. With no test key it returns an error and leaves the trial available.
 
-Extend by one hour and retry boot are faces routes under `/api/desk`. They are not contract routes yet. A stopped server is only reached from joinable, because a stopped server must have every boot step done. A quote that times out before a hold stays `quoted` and the next hold returns 409. The booking schema cannot mark that quote `expired` without a hold.
+When `FIREWORKS_NEXUS_API_KEY` is unset, the quote is read from the JSON window in the ask. The yard says that Fireworks Nexus did not run. When the key is set, marketplace sends that window to Fireworks model `auto`. The yard does not invent a Nexus call.
 
-`price_cents` on the Stub catalog row is the price of a 4 hour window. The yard shows that as $0.60 an hour, so a 4 hour quote is $2.40. Payment capture returns a booking already in `booting` with `server_id`. Join addresses in this mock are `join.example:30000`.
+The session price is the catalog price, 240 cents for Stub. A different window does not change it.
 
-Call platform `POST /v1/runtime/complete` for Fireworks Nexus. That request has no model field. The control plane sends `auto`.
+Only Stub can be booked. Other rows stay "Coming later".
 
-Keep `FIREWORKS_NEXUS_API_KEY` on the server. Do not put it in a browser bundle.
-
-Show the example-values badge on any figure that is not live. Fixture join addresses stay `join.example:30000`. Only the Stub is named. Other catalog rows say `Coming later`.
+`YARD_NEXT=start` serves a production build. Run `pnpm --filter @slipworks/faces build` first.

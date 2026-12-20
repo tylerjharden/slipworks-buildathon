@@ -165,8 +165,7 @@ export function Concierge() {
                   return (
                     <div key={`${message.id}-nx`} style={{ marginTop: 10 }}>
                       <p className="mono" style={{ fontSize: 12 }}>
-                        Nexus {formatSeconds(data.latency_ms)}
-                        {data.live ? null : <span className="fixture" style={{ marginLeft: 8 }}>Example values</span>}
+                        {data.live ? `Nexus ${formatSeconds(data.latency_ms)}` : `Quote ${formatSeconds(data.latency_ms)}`}
                       </p>
                       {data.notice ? <p className="muted" style={{ marginTop: 6 }}>{data.notice}</p> : null}
                       {data.booking_id ? <QuoteCard bookingId={data.booking_id} /> : null}
@@ -266,7 +265,9 @@ export function Concierge() {
           )}
           {latest ? (
             <p className="mono" style={{ marginTop: 16 }}>
-              <Link href={`/runs/${latest.run_id}`}>Nexus {formatSeconds(latest.latency_ms)}</Link>
+              <Link href={`/runs/${latest.run_id}`}>
+                {latest.live ? `Nexus ${formatSeconds(latest.latency_ms)}` : `Quote ${formatSeconds(latest.latency_ms)}. Fireworks Nexus did not run.`}
+              </Link>
             </p>
           ) : null}
         </div>
@@ -347,7 +348,7 @@ function QuoteCard({ bookingId }: { bookingId: string }) {
         </span>
       </div>
       <p className="muted" style={{ marginTop: 6 }}>
-        {quote.players} players · {hours} h · {formatUsd(Math.round(quote.price_cents / hours))} / hr
+        {quote.players} players · {hours} h window · session price {formatUsd(quote.price_cents)}
       </p>
       {status === "quoted" ? (
         <div className="row gap8" style={{ marginTop: 12 }}>

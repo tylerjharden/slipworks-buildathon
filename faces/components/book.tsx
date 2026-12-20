@@ -26,11 +26,6 @@ export function Book({ bookingId }: { bookingId: string }) {
   const router = useRouter()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [step, setStep] = useState<"quote" | "hold" | "pay">("quote")
-  const [email, setEmail] = useState("")
-  const [card, setCard] = useState("")
-  const [expiry, setExpiry] = useState("")
-  const [cvc, setCvc] = useState("")
-  const [idle, setIdle] = useState<30 | 180>(30)
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
   const [announce, setAnnounce] = useState("")
@@ -106,8 +101,6 @@ export function Book({ bookingId }: { bookingId: string }) {
 
   if (!loaded?.quote) return <p className="page muted">Loading the booking.</p>
   const quote = loaded.quote
-  const hours = Math.max(1, Math.round((Date.parse(quote.end_at) - Date.parse(quote.start_at)) / 3_600_000))
-  const hourly = Math.round(quote.price_cents / hours)
   const clock = left === null ? "" : left <= 0 ? "00:00" : formatClock(left)
   const expired = left !== null && left <= 0
 
@@ -140,28 +133,16 @@ export function Book({ bookingId }: { bookingId: string }) {
     router.push("/concierge")
   }
 
-  async function pay() {
+  async function boot(mode: "trial" | "stripe") {
     if (!loaded?.hold) return
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("Enter an email for the receipt.")
-      return
-    }
-    const digits = card.replace(/\s/g, "")
-    if (!/^\d{12,19}$/.test(digits) || !/^\d{2}\s*\/\s*\d{2}$/.test(expiry) || !/^\d{3,4}$/.test(cvc)) {
-      toast.error("Check the test card fields.")
-      return
-    }
-    const outcome = digits.endsWith("0002") ? "decline" : "capture"
     setBusy(true)
     const response = await fetch("/api/desk/checkout", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         hold_id: loaded.hold.id,
-        email,
-        idle_minutes: idle,
-        outcome,
-        idempotency_key: `pay-${loaded.hold.id}-${outcome}`,
+        mode,
+        idempotency_key: `${mode}-${loaded.hold.id}`,
       }),
     })
     setBusy(false)
@@ -172,7 +153,7 @@ export function Book({ bookingId }: { bookingId: string }) {
     const body: unknown = await response.json()
     const serverId = isRecord(body) && typeof body.server_id === "string" ? body.server_id : null
     if (!serverId) {
-      toast.error("Payment cleared, and the server id is still missing.")
+      toast.error("The server id is missing.")
       return
     }
     router.push(`/servers/${serverId}`)
@@ -217,9 +198,7 @@ export function Book({ bookingId }: { bookingId: string }) {
                 </div>
               </div>
               <dl className="dl">
-                <dt>
-                  Server time · {hours} h × {formatUsd(hourly)}
-                </dt>
+                <dt>Session price</dt>
                 <dd>{formatUsd(quote.price_cents)}</dd>
                 <dt>Player slots · {quote.players}</dt>
                 <dd>included</dd>
@@ -235,7 +214,7 @@ export function Book({ bookingId }: { bookingId: string }) {
                 </span>
               </div>
               <p className="muted" style={{ fontSize: 12.5 }}>
-                The server stops when it sits empty for 30 minutes. You pay for {hours} hours at most.
+                {windowLabel(quote.start_at, quote.end_at, new Date())}. The session price is the catalog price. It does not change with the length of the window.
               </p>
               <button className="btn pri lg" type="button" disabled={busy} onClick={() => void hold()}>
                 Hold for 10 min
@@ -292,46 +271,26 @@ export function Book({ bookingId }: { bookingId: string }) {
               <span className="h3">Checkout</span>
               <span className="badge">Test mode</span>
             </div>
-            <form
-              className="pad"
-              style={{ display: "grid", gap: 14 }}
-              onSubmit={(event) => {
-                event.preventDefault()
-                void pay()
-              }}
-            >
-              <p className="muted">
-                Test mode. A number ending 0002 is declined. The digits stay in this browser.
+            <div className="pad" style={{ display: "grid", gap: 14 }}>
+              <p>
+                Free trial. Nothing is charged. Slipworks reserves the berth and boots Stub on this machine.
               </p>
-              <label>
-                <span className="label">Email for receipt</span>
-                <input className="field" style={{ marginTop: 6 }} autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-              </label>
-              <div className="paybox">
-                <span className="label">Payment</span>
-                <input className="field" inputMode="numeric" autoComplete="cc-number" aria-label="Card number" placeholder="Card number" value={card} onChange={(event) => setCard(event.target.value)} />
-                <div className="row gap8">
-                  <input className="field" autoComplete="cc-exp" aria-label="Expiry" placeholder="MM / YY" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
-                  <input className="field" autoComplete="cc-csc" aria-label="CVC" placeholder="CVC" value={cvc} onChange={(event) => setCvc(event.target.value)} />
-                </div>
-              </div>
-              <label className="row gap8">
-                <input type="checkbox" checked={idle === 30} onChange={(event) => setIdle(event.target.checked ? 30 : 180)} />
-                Stop when empty for 30 minutes
-              </label>
               <div className="row between">
                 <span className="muted">Due now</span>
                 <span className="disp tnum" style={{ fontSize: 32 }}>
-                  {formatUsd(quote.price_cents)}
+                  {formatUsd(0)}
                 </span>
               </div>
-              <button className="btn pri lg" type="submit" disabled={busy || expired}>
-                Pay {formatUsd(quote.price_cents)} and boot
+              <button className="btn pri lg" type="button" disabled={busy || expired} onClick={() => void boot("trial")}>
+                Start free trial
               </button>
-              <p className="muted" style={{ textAlign: "center", fontSize: 12 }}>
-                Boot starts the moment payment clears.
+              <button className="btn ghost" type="button" disabled={busy || expired} onClick={() => void boot("stripe")}>
+                Pay {formatUsd(quote.price_cents)} with Stripe test
+              </button>
+              <p className="muted" style={{ fontSize: 12.5 }}>
+                Stripe test mode authorizes the catalog price, boots, and captures only after the server is joinable. This page does not take a card number. With no test key, that button fails and the trial is unchanged.
               </p>
-            </form>
+            </div>
           </section>
         ) : null}
       </div>

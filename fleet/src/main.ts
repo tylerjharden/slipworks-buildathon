@@ -1,8 +1,17 @@
+import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { createDockerHost } from "./docker-host.ts"
 import type { GameHost } from "./host.ts"
+import { createProcessHost } from "./process-host.ts"
 import { startFleet } from "./server.ts"
 import { createYardHost } from "./yard-host.ts"
+
+function dockerReady(): boolean {
+  if (process.env.FLEET_HOST === "process") return false
+  if (process.env.FLEET_HOST === "docker") return true
+  const probe = spawnSync("docker", ["version"], { timeout: 3_000, stdio: "ignore" })
+  return probe.status === 0
+}
 
 function readPort(value: string | undefined): number {
   const raw = value ?? "8788"
@@ -30,10 +39,13 @@ if ((yardUrl.length > 0) !== (yardToken.length > 0)) {
   process.exit(1)
 }
 
+const useDocker = yardUrl.length === 0 && dockerReady()
 const host: GameHost =
   yardUrl.length > 0 && yardToken.length > 0
     ? createYardHost({ baseUrl: yardUrl, token: yardToken })
-    : createDockerHost(imageDir)
+    : useDocker
+      ? createDockerHost(imageDir)
+      : createProcessHost()
 
 const fleet = await startFleet({
   dataDir,
@@ -42,4 +54,5 @@ const fleet = await startFleet({
   imageDir,
   platformDataDir,
 })
-process.stderr.write(`${JSON.stringify({ message: "listening", url: fleet.url })}\n`)
+const hostName = yardUrl.length > 0 ? "yard" : useDocker ? "docker" : "process"
+process.stderr.write(`${JSON.stringify({ message: "listening", url: fleet.url, host: hostName })}\n`)

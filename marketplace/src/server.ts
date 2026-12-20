@@ -15,6 +15,7 @@ import {
   createHold,
   createPayment,
   createQuote,
+  createTrial,
   getBooking,
   releaseHold,
   type Trail,
@@ -34,6 +35,8 @@ export type MarketplaceDeps = {
   stripe: StripePort
   webhookSecret: string
   paymentMethod: string
+  stripeReady?: boolean
+  nexusMode?: "fireworks" | "yard"
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown, requestId: RequestId): void {
@@ -127,6 +130,18 @@ export async function startMarketplace(options: {
           sendJson(res, 200, healthSchema.parse({ ok: true }), requestId)
           return
         }
+        if (req.method === "GET" && url.pathname === "/v1/readiness") {
+          sendJson(
+            res,
+            200,
+            {
+              stripe_test: options.deps.stripeReady === true,
+              nexus: options.deps.nexusMode === "yard" ? "yard" : "fireworks",
+            },
+            requestId,
+          )
+          return
+        }
 
         state = store.load()
         const loaded = state
@@ -180,6 +195,9 @@ export async function startMarketplace(options: {
         } else if (req.method === "POST" && url.pathname === "/v1/payments") {
           const raw = await readRaw(req)
           result = await createPayment(loaded, checkout, caller, readJson(raw), idempotencyKey(req), sha256(raw), trail)
+        } else if (req.method === "POST" && url.pathname === "/v1/trials") {
+          const raw = await readRaw(req)
+          result = await createTrial(loaded, checkout, caller, readJson(raw), idempotencyKey(req), sha256(raw), trail)
         } else if (req.method === "GET" && bookingId) {
           result = getBooking(loaded, checkout, caller, decodeURIComponent(bookingId), trail)
         } else {

@@ -1,17 +1,24 @@
 import Link from "next/link"
-import { readToken } from "@/lib/session.ts"
-import { getPlane } from "@/lib/singleton.ts"
+import { readTenantId, readToken } from "@/lib/session.ts"
+import { authed, platformUrl, readJson } from "@/lib/upstream.ts"
+
+export const dynamic = "force-dynamic"
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
 
 export default async function AccountPage() {
   const token = await readToken()
+  const tenantId = await readTenantId()
   let name = "You"
-  let id = ""
-  if (token) {
+  if (token && tenantId) {
     try {
-      const who = getPlane().who(token)
-      const view = getPlane().readTenant(token, who.tenantId)
-      name = view.tenant.name
-      id = view.tenant.id
+      const response = await authed(new URL(`/v1/tenants/${tenantId}`, platformUrl()), token)
+      const body: unknown = await readJson(response)
+      if (response.ok && isRecord(body) && isRecord(body.tenant) && typeof body.tenant.name === "string") {
+        name = body.tenant.name
+      }
     } catch {
       name = "You"
     }
@@ -31,7 +38,7 @@ export default async function AccountPage() {
           <Link href="/stage">Example Studio</Link>
         </dd>
         <dt>Tenant</dt>
-        <dd>{id || "Starting"}</dd>
+        <dd>{tenantId || "Starting"}</dd>
       </dl>
       <p className="muted" style={{ marginTop: 16 }}>
         This browser holds the session. The token stays on the server.

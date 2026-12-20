@@ -92,22 +92,6 @@ export function ServerView({ serverId }: { serverId: string }) {
     router.refresh()
   }
 
-  async function extend() {
-    const response = await fetch(`/api/desk/servers/${serverId}/extend`, { method: "POST" })
-    if (!response.ok) {
-      toast.error("The hour was not added.")
-      return
-    }
-    toast.success("Added 1 hour.")
-  }
-
-  async function retry() {
-    const response = await fetch(`/api/desk/servers/${serverId}/retry`, { method: "POST" })
-    if (!response.ok) {
-      toast.error("The boot did not retry.")
-    }
-  }
-
   return (
     <div className="page">
       <p className="label" style={{ marginBottom: 6 }}>
@@ -220,17 +204,12 @@ export function ServerView({ serverId }: { serverId: string }) {
                   <Stat label="Ends" value={formatEtClock(server.ends_at).replace(" ET", "")} />
                   <Stat label="Idle stop" value={`${server.idle_stop_minutes} min`} />
                 </div>
-                <button className="btn out" type="button" onClick={() => void extend()}>
-                  Add 1 hour
-                </button>
                 <button className="btn dest" type="button" onClick={() => setConfirmStop(true)}>
                   Stop
                 </button>
               </>
             ) : server.phase === "failed" ? (
-              <button className="btn pri" type="button" onClick={() => void retry()}>
-                Retry boot
-              </button>
+              <p>The boot failed. The hold was released. Nothing was charged.</p>
             ) : (
               <p className="muted">The join address opens when the last step finishes.</p>
             )}
